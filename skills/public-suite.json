@@ -1,0 +1,499 @@
+{
+  "schema_version": 1,
+  "suite_id": "public-unreal-game-builder-v1",
+  "authoring_policy": "Independent operational guidance derived from audited public sources; no employer Skill text, private tool contract, benchmark answer, or extension-specific API is included.",
+  "runtime_skills": [
+    {
+      "name": "epic-unreal-mcp",
+      "entry_name": "unreal-mcp",
+      "path": "skills/epic-unreal-mcp",
+      "origin": "vendored",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "5b337be051359edcdec510103aee15f5f870efb38b6d42eecd685dc3582314a6"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "65ab93bc2501c93d348ff6327fbfb98cb86298f890650fd6d839d3160622672a"
+        },
+        {
+          "path": "upstream.json",
+          "sha256": "1378de844f289590ce5b85595db9723b2a003740ba8fa5ff54d9fdf56e45d2fa"
+        },
+        {
+          "path": "references/operations.md",
+          "sha256": "437a26bc88a19bbc123055494f1daeccfea7192071dd73eac49fadc550a71e86"
+        },
+        {
+          "path": "references/setup.md",
+          "sha256": "17f59da5582c472bc7a0b19bf33434cfae8831ef6c705c0665846fc464af8f24"
+        }
+      ]
+    },
+    {
+      "name": "unreal-game-builder",
+      "entry_name": "unreal-game-builder",
+      "path": "skills/unreal-game-builder",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "65268cb58114ea92ada1db50ec0f92618a075e395d2b7732ed1cd33a203cbf0e"
+        },
+        {
+          "path": "assets/templates/build-ledger.md",
+          "sha256": "cf2d8fc3f973759c702eacc4d2ac268165e3d943fd1cfe2cd5aa42042dab4d98"
+        },
+        {
+          "path": "assets/templates/game-brief.md",
+          "sha256": "06bd2514d0ee6b83dcde3c8cd84b28efa83d4be16df2641a23c6b781131ec134"
+        },
+        {
+          "path": "references/routing-matrix.md",
+          "sha256": "ad961e0aab97ec929bbec4b53aa7f9abae9a77292eba13c03b635eae1a0ff4e2"
+        },
+        {
+          "path": "references/vertical-slice-gates.md",
+          "sha256": "e7a8f36debbf5da353707cb7cbaa0a1c48b34ffd5dc26b20dd39f5360f0f8fa7"
+        },
+        {
+          "path": "scripts/New-UnrealGamePlan.ps1",
+          "sha256": "32298619ed3702f5295dfefe0fd2dc243feb6ff8e34f391d0a107a235eb632f3"
+        }
+      ]
+    },
+    {
+      "name": "unreal-project-context",
+      "entry_name": "unreal-project-context",
+      "path": "skills/unreal-project-context",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "3d53cf22de10195819726c9417247e94990b5d1be311fcdb6f5ea9ae585e8a08"
+        },
+        {
+          "path": "assets/templates/context-report.json",
+          "sha256": "801f72f7194beafe225605c19fa0b9b307b7a36912a72bc96389e6fd6d4a593b"
+        },
+        {
+          "path": "references/project-inspection.md",
+          "sha256": "38e5b8ed42464f40b6fd03ef6e63be1cf9aa67c477ba3b90182ce7cdc6f45630"
+        },
+        {
+          "path": "scripts/Scan-UnrealProject.ps1",
+          "sha256": "27520402a534c7d8ccd84bf75092b58b3950451df52268fc298a10eb5ee2155c"
+        }
+      ]
+    },
+    {
+      "name": "unreal-asset-management",
+      "entry_name": "unreal-asset-management",
+      "path": "skills/unreal-asset-management",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "74bfbf5b3923b53e553ceaa659dfe9c1811d942883cc9c72cd9c7eaa6adc9908"
+        },
+        {
+          "path": "assets/templates/asset-plan.md",
+          "sha256": "61fa277c7e3a667fef56a8c526c5e40e1c6ce43e612e4d812ed1dda1dfcec9e3"
+        },
+        {
+          "path": "references/asset-selection-and-dependencies.md",
+          "sha256": "d4d0445c431c36c9f6a99bd98276c362081cc44e6e77ea0a8359324a2852b0d3"
+        }
+      ]
+    },
+    {
+      "name": "unreal-blueprint-cpp-authoring",
+      "entry_name": "unreal-blueprint-cpp-authoring",
+      "path": "skills/unreal-blueprint-cpp-authoring",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "c0abeab98173407490deca96af47bff46c78612a868cb2d7610109534f4f5c84"
+        },
+        {
+          "path": "references/blueprint-graph-patterns.md",
+          "sha256": "372cd8c7e8a935713fddd6cd991a5ee50849d47ff1978539d70c1bd99b031f51"
+        },
+        {
+          "path": "references/cpp-module-and-build.md",
+          "sha256": "46e4858af680818a003c33c45c779c8183af70701d92b35de258c78c2206c3f8"
+        },
+        {
+          "path": "snippets/ownership-component-pattern.md",
+          "sha256": "49108d7dcf6689d50f59fe47846df329e227f671a6620acc402ca96a09638af0"
+        }
+      ]
+    },
+    {
+      "name": "unreal-gameplay-framework",
+      "entry_name": "unreal-gameplay-framework",
+      "path": "skills/unreal-gameplay-framework",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "0dadb5ccc509fb5896a21d1c0f4e7afb936307c565bb7a2b1fc311d87cbc298c"
+        },
+        {
+          "path": "assets/templates/framework-contract.md",
+          "sha256": "2c8e0646b94d2ebc16a5a1c4f17e5783745a4c9efa4eeca55aec199450a0b159"
+        },
+        {
+          "path": "references/framework-ownership.md",
+          "sha256": "4b69ed25f69aa42476780197b35030d2b17dbb67224a68ee843f7e1835e6a4cf"
+        }
+      ]
+    },
+    {
+      "name": "unreal-player-controls",
+      "entry_name": "unreal-player-controls",
+      "path": "skills/unreal-player-controls",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "db527f048cb33918a5f2dfeaf005231e05f40f8329443140cadd3f25f42c4edf"
+        },
+        {
+          "path": "references/enhanced-input-and-possession.md",
+          "sha256": "1b13cb5bc1392e0fbf5a3f1daed465ebfedc62f0b175fe30b33777ed9c866b6e"
+        },
+        {
+          "path": "snippets/input-contract.md",
+          "sha256": "7845a9941001d7ce6dbd7053a312c5c2bc06950a2d750b005d7abd12094b058a"
+        }
+      ]
+    },
+    {
+      "name": "unreal-objectives-interactions",
+      "entry_name": "unreal-objectives-interactions",
+      "path": "skills/unreal-objectives-interactions",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "185839f412044b4ad9ef6ba0bb346cf98e33c16cea9698ec83ad23ad4f703faf"
+        },
+        {
+          "path": "assets/templates/objective-state-table.md",
+          "sha256": "1e0268106aa91bbffb5fd9ec9fa1a2d2409d0244f5c799bbe663cf02c1113925"
+        },
+        {
+          "path": "references/state-transitions-and-reset.md",
+          "sha256": "5507b05e52717ec45f177607a8ae4fd4f7ee00d78603556754f002d2f73eccf3"
+        }
+      ]
+    },
+    {
+      "name": "unreal-level-design",
+      "entry_name": "unreal-level-design",
+      "path": "skills/unreal-level-design",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "332b1e1ecf6d412da669a22cc4cf8ef8e49ac19ba2101ac01014bf5364f6a2e9"
+        },
+        {
+          "path": "assets/templates/level-brief.md",
+          "sha256": "600966fb1574c89b74aff590b97407431c8ec0e666ab15911975a493c3fa4f01"
+        },
+        {
+          "path": "references/collision-navigation-readability.md",
+          "sha256": "3fa6f93d4f0f33ef3fb830c8d258a204b4639b7d1fc52b47739ad26657bae851"
+        },
+        {
+          "path": "references/player-metrics-and-critical-path.md",
+          "sha256": "165869f4aa53b2498e9d838ea056e052eddf84b72977328eb84885d272e29234"
+        }
+      ]
+    },
+    {
+      "name": "unreal-terrain-pcg",
+      "entry_name": "unreal-terrain-pcg",
+      "path": "skills/unreal-terrain-pcg",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "d19e46ed28206006ef80ab0df5e8051ffc72e59f0058b1a573caf6aa4c5d13fb"
+        },
+        {
+          "path": "assets/templates/terrain-plan.md",
+          "sha256": "825076b6103e225bb24b83377427a5f6b463dc1b0175b23e29e8933bddba7515"
+        },
+        {
+          "path": "references/landscape-water-foliage.md",
+          "sha256": "a9e58664d1cc52215a99aa534f1b96ae9905d693ac7879a3c9780ff5cdf91bab"
+        },
+        {
+          "path": "references/pcg-and-procedural-layout.md",
+          "sha256": "6320ee4f0495aec27c008ada5c8f750551fb58964020b433de43b10783ed58bd"
+        }
+      ]
+    },
+    {
+      "name": "unreal-world-composition",
+      "entry_name": "unreal-world-composition",
+      "path": "skills/unreal-world-composition",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "c28cb73e7036802dda5dae85f24ac1d022b775fb57a2c6b1492576401ba9ddcf"
+        },
+        {
+          "path": "assets/templates/world-pass-plan.md",
+          "sha256": "580f668d2d837cbce2c684a17d95f06de7221a88428c0ac904af1d2f2793d61e"
+        },
+        {
+          "path": "references/settlement-weather-lighting.md",
+          "sha256": "5bd7f13cac18658db27234d0a272d8aaeec6935a467ab2b70c888e8958326dc8"
+        },
+        {
+          "path": "references/streaming-and-dressing.md",
+          "sha256": "7038568b4ae5d809964ac91be4ce1f106c8d0c7d880b51ac9491e9f9860e8c89"
+        }
+      ]
+    },
+    {
+      "name": "unreal-ai-navigation",
+      "entry_name": "unreal-ai-navigation",
+      "path": "skills/unreal-ai-navigation",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "dd62fec4dee7a9ae31c0fb5d73996b38afb3b55f1cf8ce81f7a27b6106dd7088"
+        },
+        {
+          "path": "references/behavior-tree-state-tree-eqs.md",
+          "sha256": "d1b37c0a5733ed2a11ab9dc46aacff07f62dd30774406b430c715189127e5631"
+        },
+        {
+          "path": "references/controller-perception-navigation.md",
+          "sha256": "81f9f5fe5f7287635a12dc987eb87945b5ca489b914b09701a476e750eefde24"
+        },
+        {
+          "path": "snippets/ai-loop.md",
+          "sha256": "6ac9ee310335c6450772fa4f00292a374a31afcab84f022c2406c89b59e04f2f"
+        }
+      ]
+    },
+    {
+      "name": "unreal-combat-systems",
+      "entry_name": "unreal-combat-systems",
+      "path": "skills/unreal-combat-systems",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "021b539dbc9b6cdab4c32f3d315f5e6fd10579730b0eb81dde06323ae7a2e28c"
+        },
+        {
+          "path": "references/damage-weapons-health.md",
+          "sha256": "5bbe5b04ea86a43db43415dc0ab24ed47a48d5ee61b8480bdb118867862d8f36"
+        },
+        {
+          "path": "snippets/combat-event-contract.md",
+          "sha256": "490226769a286c404a01f10e060d1dbc50c623db1fed2fde31bd7f26a0f2ea16"
+        }
+      ]
+    },
+    {
+      "name": "unreal-ui-umg",
+      "entry_name": "unreal-ui-umg",
+      "path": "skills/unreal-ui-umg",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "924e3d22b41956430945b4dbfeef8c0398e7814eacc787ab04b58e62f7c5defc"
+        },
+        {
+          "path": "assets/templates/ui-contract.md",
+          "sha256": "87b1a2807cd5e3f49a99e4a9f63f4945d0760dcec4a274e0c511c2f19ecba451"
+        },
+        {
+          "path": "references/umg-state-projection.md",
+          "sha256": "fe6ca652e925a0e2ff0f7f045ca0b15a27fe9f6df47d2da244e42a66760e2deb"
+        },
+        {
+          "path": "snippets/hud-lifecycle.md",
+          "sha256": "a74e999a6baea6c4baf05d37e149a1820762f186a56117c478e78a55b8a51a10"
+        }
+      ]
+    },
+    {
+      "name": "unreal-animation",
+      "entry_name": "unreal-animation",
+      "path": "skills/unreal-animation",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "5d39804da76648a78b7faebf936fbafd98cc74660ac0f13aac3d3af7fbb91d8c"
+        },
+        {
+          "path": "references/animation-blueprint-and-montage.md",
+          "sha256": "9ec22561ba9cde49b179d7ad0172264f1d12a85bcf3490aa9cce5db11eff689e"
+        },
+        {
+          "path": "snippets/animation-state-contract.md",
+          "sha256": "f3d0e93d82e1112b26ca40e02c53aad51054433865d67b98ab2a967b3d440a2c"
+        }
+      ]
+    },
+    {
+      "name": "unreal-materials-lighting",
+      "entry_name": "unreal-materials-lighting",
+      "path": "skills/unreal-materials-lighting",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "41524fc351577edaac4adff043c1f9a856a92337cb0a0d9cd85f8e0afa69f6b5"
+        },
+        {
+          "path": "assets/templates/visual-brief.md",
+          "sha256": "59b8025d020936c696ff04608a569640507e2f22d493be05fe69dce583dcb744"
+        },
+        {
+          "path": "references/materials-lighting-postprocess.md",
+          "sha256": "f067291eb599059f114b55b54899517f3dfd96ac6b032fb980795d1bb6c0b3e2"
+        }
+      ]
+    },
+    {
+      "name": "unreal-vfx-audio",
+      "entry_name": "unreal-vfx-audio",
+      "path": "skills/unreal-vfx-audio",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "f9dc2b7c730c389681c1ad68859c6f6ef90954541d026a783f799fccdbd7d7d2"
+        },
+        {
+          "path": "references/feedback-stack.md",
+          "sha256": "c48fd8559d8c2a940df71cee7ff23d6735dc4fd4ac3e64c06cea2e45009be524"
+        },
+        {
+          "path": "snippets/feedback-event-map.md",
+          "sha256": "ff561f96408dab6dcf0cfb9c088e62b8cbd26e576d6c67bea9c49af72df80115"
+        }
+      ]
+    },
+    {
+      "name": "unreal-performance-profiling",
+      "entry_name": "unreal-performance-profiling",
+      "path": "skills/unreal-performance-profiling",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "72d12b2b2dc26cba4485c5b1ad415283e7401b7979bb76632c6980e1243cdaf9"
+        },
+        {
+          "path": "assets/templates/profile-report.md",
+          "sha256": "a76e511f264c0dace2c241bda63ba18eee1ebbbb890f6a805da4282275e9f868"
+        },
+        {
+          "path": "references/profiling-and-budgets.md",
+          "sha256": "03b8da5ca84e25f08800b679042a890f9632b7c4126e1a53706f1336a0b1f85d"
+        }
+      ]
+    },
+    {
+      "name": "unreal-playtest-delivery",
+      "entry_name": "unreal-playtest-delivery",
+      "path": "skills/unreal-playtest-delivery",
+      "origin": "independent",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "7eb533c56b8412b2df4467dafe00e5fe3c9314856e15dd4d557b762f650372fd"
+        },
+        {
+          "path": "assets/templates/failure-record.md",
+          "sha256": "32037408da7ff950ee3afe0abcba6fb0bdcac8cf8a3ab584b93c7ffb399f6ff1"
+        },
+        {
+          "path": "assets/templates/verification-matrix.md",
+          "sha256": "6d1f73eef9d15f261502e9ce7158aa693e8d6eb589d2ccdcf71a20d616ea9336"
+        },
+        {
+          "path": "references/failure-triage.md",
+          "sha256": "6c3eb1815c765e93cf5baf8fe1c71e4dfe88122de73c9a28126fc9d227d9497a"
+        },
+        {
+          "path": "references/pie-persistence-package.md",
+          "sha256": "449820e060125fdf7e8f6fdc4fa632e73f75000486afc0be0ab07f044d4750fc"
+        },
+        {
+          "path": "scripts/Test-DeliveryEvidence.ps1",
+          "sha256": "ccb6952a5340738b3109d67a6ad0cd42d019a6796811b74c24aa810edbbce082"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "repository": "EpicGames/unreal-engine-skills-for-claude-code-plugin",
+      "commit": "766fb42370d9e251f7524fffb12cfdbc5b11a426",
+      "license": "MIT",
+      "used_for": [
+        "dynamic Toolset and Agent Skill discovery",
+        "schema-first dispatch",
+        "live-editor mutation safety"
+      ]
+    },
+    {
+      "repository": "db-lyon/ue-mcp",
+      "commit": "ff3edabd86243f6cf9bb6bcab2d92e645241d962",
+      "license": "MIT",
+      "used_for": [
+        "preflight and read-before-write discipline",
+        "small mutation and compile loops",
+        "first-failure recovery"
+      ]
+    },
+    {
+      "repository": "gamedev-skills/awesome-gamedev-agent-skills",
+      "commit": "cbe63eec0b36871d6bee53b44889fa63bfe1033c",
+      "license": "Apache-2.0",
+      "used_for": [
+        "prototype-first routing",
+        "level readability and blockout gates",
+        "input, AI, UI, game-feel, and packaging checkpoints"
+      ]
+    },
+    {
+      "repository": "quodsoler/unreal-engine-skills",
+      "commit": "231c8571be6f3335685edc566a28ec6f9621361d",
+      "license": "MIT",
+      "used_for": [
+        "Unreal project-context inventory",
+        "Gameplay Framework and Enhanced Input ownership",
+        "AI, UMG, testing, and build concerns"
+      ]
+    },
+    {
+      "repository": "kevinpbuckley/VibeUE",
+      "commit": "87ec7e63fd3552d65ac6c2d793ee2b675061a2da",
+      "license": "MIT",
+      "used_for": [
+        "capability discovery",
+        "verify-after-mutate discipline",
+        "PIE observation and gated blockout"
+      ]
+    }
+  ]
+}

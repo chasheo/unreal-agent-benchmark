@@ -9,6 +9,12 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Import-Module (Join-Path $repoRoot 'scripts/Benchmark.Common.psm1') -Force
 $errors = [System.Collections.Generic.List[string]]::new()
+$publicSuitePath = Join-Path $repoRoot 'skills/public-suite.json'
+if (-not (Test-Path -LiteralPath $publicSuitePath -PathType Leaf)) {
+    throw "Public Skill suite manifest is missing: $publicSuitePath"
+}
+$publicSuite = Get-Content -Raw -LiteralPath $publicSuitePath | ConvertFrom-Json
+$publicSkillEntries = @($publicSuite.runtime_skills)
 
 function Add-ConfigurationError {
     param([Parameter(Mandatory)][string]$Message)
@@ -60,15 +66,24 @@ if ($null -ne $manifest) {
 
     $skillRoot = Join-Path $projectRoot '.agents/skills'
     if ($manifest.configuration_id -eq 'epic-prompt-baseline') {
-        if (Test-Path -LiteralPath (Join-Path $skillRoot 'epic-unreal-mcp')) { Add-ConfigurationError 'Prompt-only run contains the Epic Unreal Skill.' }
-        if (Test-Path -LiteralPath (Join-Path $skillRoot 'epic-ue58-game-builder')) { Add-ConfigurationError 'Prompt-only run contains the public game-builder Skill.' }
+        foreach ($skillName in @($publicSkillEntries.name)) {
+            if (Test-Path -LiteralPath (Join-Path $skillRoot $skillName)) { Add-ConfigurationError "Prompt-only run contains a public Skill: $skillName" }
+        }
         if (@($manifest.skill_files).Count -ne 0) { Add-ConfigurationError 'Prompt-only run declares Skill files.' }
+        if ($null -ne $manifest.public_skill_suite) { Add-ConfigurationError 'Prompt-only run declares a public Skill suite.' }
     }
     elseif ($manifest.configuration_id -eq 'epic-public-skill') {
         if ($manifest.skill_commit -notmatch '^[a-f0-9]{40}$') { Add-ConfigurationError 'Public Skill repository commit is missing or malformed.' }
         if ($manifest.epic_upstream_commit -ne '766fb42370d9e251f7524fffb12cfdbc5b11a426') { Add-ConfigurationError 'Epic upstream Skill commit is not the frozen revision.' }
+        if ($manifest.public_skill_suite -ne $publicSuite.suite_id) { Add-ConfigurationError 'Public Skill suite ID does not match the frozen manifest.' }
+        $actualOverlayNames = if (Test-Path -LiteralPath $skillRoot -PathType Container) {
+            @(Get-ChildItem -LiteralPath $skillRoot -Directory | Select-Object -ExpandProperty Name | Sort-Object)
+        }
+        else { @() }
+        $expectedOverlayNames = @($publicSkillEntries.name | Sort-Object)
+        if (($actualOverlayNames -join '|') -ne ($expectedOverlayNames -join '|')) { Add-ConfigurationError 'Public Skill overlay directory set differs from the frozen suite.' }
         $actualSkillFiles = @(
-            foreach ($skillName in @('epic-unreal-mcp', 'epic-ue58-game-builder')) {
+            foreach ($skillName in @($publicSkillEntries.name)) {
                 $root = Join-Path $skillRoot $skillName
                 if (-not (Test-Path -LiteralPath (Join-Path $root 'SKILL.md') -PathType Leaf)) {
                     Add-ConfigurationError "Required public Skill overlay is missing: $skillName"
@@ -85,10 +100,19 @@ if ($null -ne $manifest) {
         $declared = @($manifest.skill_files | ForEach-Object { "$($_.path)|$($_.sha256)" } | Sort-Object)
         $actual = @($actualSkillFiles | ForEach-Object { "$($_.path)|$($_.sha256)" } | Sort-Object)
         if (($declared -join "`n") -ne ($actual -join "`n")) { Add-ConfigurationError 'Public Skill file hashes do not match the run overlay.' }
+        $frozen = @(
+            foreach ($skill in $publicSkillEntries) {
+                foreach ($file in @($skill.files)) {
+                    ".agents/skills/$($skill.name)/$($file.path)|$($file.sha256)"
+                }
+            }
+        ) | Sort-Object
+        if (($actual -join "`n") -ne ($frozen -join "`n")) { Add-ConfigurationError 'Public Skill overlay differs from public-suite.json.' }
     }
     elseif ($manifest.configuration_id -eq 'seele-agent-system') {
         if ([string]::IsNullOrWhiteSpace($manifest.system_version)) { Add-ConfigurationError 'Private-system run is missing its opaque system version.' }
         if ($manifest.evidence_policy -ne 'sanitised-private-system') { Add-ConfigurationError 'Private-system evidence policy is not sanitised-private-system.' }
+        if ($null -ne $manifest.public_skill_suite) { Add-ConfigurationError 'Private-system run declares a public Skill suite.' }
         if (Test-Path -LiteralPath $skillRoot -PathType Container) { Add-ConfigurationError 'Private-system run contains a copied project Skill directory.' }
         if (@($manifest.skill_files).Count -ne 0) { Add-ConfigurationError 'Private-system run declares copied Skill files.' }
     }

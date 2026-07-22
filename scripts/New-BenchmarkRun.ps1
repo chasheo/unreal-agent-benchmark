@@ -19,6 +19,20 @@ Import-Module (Join-Path $repoRoot 'scripts/Benchmark.Common.psm1') -Force
 
 $suitePath = Join-Path $repoRoot 'benchmark/suite-v0.1.json'
 $suite = Get-Content -Raw -LiteralPath $suitePath | ConvertFrom-Json
+$publicSuitePath = Join-Path $repoRoot 'skills/public-suite.json'
+if (-not (Test-Path -LiteralPath $publicSuitePath -PathType Leaf)) {
+    throw "Public Skill suite manifest is missing: $publicSuitePath"
+}
+$publicSuite = Get-Content -Raw -LiteralPath $publicSuitePath | ConvertFrom-Json
+$publicSkillEntries = @($publicSuite.runtime_skills)
+if ($publicSuite.schema_version -ne 1 -or $publicSkillEntries.Count -eq 0) {
+    throw 'Public Skill suite manifest is empty or has an unsupported schema.'
+}
+foreach ($skill in $publicSkillEntries) {
+    if ($skill.name -notmatch '^[a-z0-9-]+$' -or $skill.path -ne "skills/$($skill.name)") {
+        throw "Unsafe or inconsistent public Skill entry: $($skill.name) / $($skill.path)"
+    }
+}
 $taskEntry = @($suite.tasks | Where-Object id -eq $BenchmarkId)
 $configurationEntry = @($suite.configurations | Where-Object id -eq $ConfigurationId)
 if ($taskEntry.Count -ne 1 -or $configurationEntry.Count -ne 1) {
@@ -55,7 +69,7 @@ foreach ($requiredPath in @($BaselineProject, $baselineDescriptor)) {
 }
 
 $baselineSkillRoot = Join-Path $BaselineProject '.agents/skills'
-foreach ($publicSkillName in @('epic-unreal-mcp', 'epic-ue58-game-builder')) {
+foreach ($publicSkillName in @($publicSkillEntries.name)) {
     if (Test-Path -LiteralPath (Join-Path $baselineSkillRoot $publicSkillName)) {
         throw "The neutral baseline must not contain a public Skill overlay: $publicSkillName"
     }
@@ -91,10 +105,27 @@ $epicUpstreamCommit = $null
 if ($ConfigurationId -eq 'epic-public-skill') {
     $projectSkillRoot = Join-Path $projectDestination '.agents/skills'
     New-Item -ItemType Directory -Path $projectSkillRoot -Force | Out-Null
-    foreach ($skillName in @('epic-unreal-mcp', 'epic-ue58-game-builder')) {
-        $sourceRoot = Join-Path $repoRoot "skills/$skillName"
+    foreach ($skill in $publicSkillEntries) {
+        $skillName = $skill.name
+        $sourceRoot = Join-Path $repoRoot $skill.path
         if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot 'SKILL.md') -PathType Leaf)) {
             throw "Required public Skill is missing: $sourceRoot"
+        }
+        $declaredSourceFiles = @($skill.files.path | Sort-Object)
+        $actualSourceFiles = @(
+            Get-ChildItem -LiteralPath $sourceRoot -Recurse -File |
+                ForEach-Object { [System.IO.Path]::GetRelativePath($sourceRoot, $_.FullName).Replace('\', '/') } |
+                Sort-Object
+        )
+        if (($declaredSourceFiles -join '|') -ne ($actualSourceFiles -join '|')) {
+            throw "Public Skill file list differs from public-suite.json: $skillName"
+        }
+        foreach ($file in @($skill.files)) {
+            $filePath = Join-Path $sourceRoot $file.path
+            $actualHash = (Get-FileHash -LiteralPath $filePath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actualHash -ne $file.sha256) {
+                throw "Public Skill hash differs from public-suite.json: $skillName/$($file.path)"
+            }
         }
         $targetRoot = Join-Path $projectSkillRoot $skillName
         Copy-Item -LiteralPath $sourceRoot -Destination $targetRoot -Recurse -Force
@@ -147,6 +178,7 @@ $runManifest | Add-Member -NotePropertyName engine -NotePropertyValue ([ordered]
 })
 $runManifest | Add-Member -NotePropertyName mcp_url -NotePropertyValue 'http://127.0.0.1:8000/mcp'
 $runManifest | Add-Member -NotePropertyName prompt_path -NotePropertyValue 'prompt.md'
+$runManifest | Add-Member -NotePropertyName public_skill_suite -NotePropertyValue $(if ($ConfigurationId -eq 'epic-public-skill') { $publicSuite.suite_id } else { $null })
 $runManifest | Add-Member -NotePropertyName canonical_prompt_sources -NotePropertyValue @(
     [System.IO.Path]::GetRelativePath($repoRoot, $runInstructionsPath).Replace('\', '/'),
     [System.IO.Path]::GetRelativePath($repoRoot, $promptPath).Replace('\', '/')

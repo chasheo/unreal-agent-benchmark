@@ -1,2 +1,2 @@
-# Vendored upstream files are verified byte-for-byte on Windows and CI.
-skills/epic-unreal-mcp/** text eol=lf
+# Runtime Skill files are verified byte-for-byte on Windows and CI.
+skills/** text eol=lf

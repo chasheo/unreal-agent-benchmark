@@ -99,8 +99,109 @@ Assert-Equal $epicUpstream.license 'MIT' 'Epic Skill license is recorded'
 Assert-True (@($epicUpstream.files).Count -eq 4) 'Epic provenance hashes every vendored file'
 Assert-True (@($epicUpstream.files | Where-Object { $_.sha256 -notmatch '^[a-f0-9]{64}$' }).Count -eq 0) 'Every vendored file has a SHA-256 hash'
 
-Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot 'skills/epic-ue58-game-builder/SKILL.md') -PathType Leaf) 'Independent public game-builder Skill exists'
-Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot 'skills/epic-ue58-game-builder/references/acceptance.md') -PathType Leaf) 'Independent acceptance reference exists'
+$publicSuitePath = Join-Path $repoRoot 'skills/public-suite.json'
+Assert-True (Test-Path -LiteralPath $publicSuitePath -PathType Leaf) 'Public Skill suite manifest exists'
+$publicSuite = Get-Content -Raw -LiteralPath $publicSuitePath | ConvertFrom-Json
+$expectedRuntimeSkills = @(
+    'epic-unreal-mcp',
+    'unreal-game-builder',
+    'unreal-project-context',
+    'unreal-asset-management',
+    'unreal-blueprint-cpp-authoring',
+    'unreal-gameplay-framework',
+    'unreal-player-controls',
+    'unreal-objectives-interactions',
+    'unreal-level-design',
+    'unreal-terrain-pcg',
+    'unreal-world-composition',
+    'unreal-ai-navigation',
+    'unreal-combat-systems',
+    'unreal-ui-umg',
+    'unreal-animation',
+    'unreal-materials-lighting',
+    'unreal-vfx-audio',
+    'unreal-performance-profiling',
+    'unreal-playtest-delivery'
+)
+Assert-Equal ((@($publicSuite.runtime_skills.name) | Sort-Object) -join ',') (($expectedRuntimeSkills | Sort-Object) -join ',') 'Public suite freezes the exact nineteen runtime Skills'
+Assert-Equal @($publicSuite.sources).Count 5 'Public suite records the five audited design sources'
+Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot 'THIRD_PARTY_NOTICES.md') -PathType Leaf) 'Public-source attribution exists'
+Assert-True (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'skills/epic-ue58-game-builder/SKILL.md') -PathType Leaf)) 'Obsolete game-builder entry is removed'
+Assert-True (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'skills/unreal-gameplay-architecture/SKILL.md') -PathType Leaf)) 'Interim gameplay architecture entry is removed'
+Assert-True (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'skills/unreal-level-production/SKILL.md') -PathType Leaf)) 'Interim level production entry is removed'
+foreach ($skillName in $expectedRuntimeSkills) {
+    Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot "skills/$skillName/SKILL.md") -PathType Leaf) "Runtime Skill exists: $skillName"
+}
+$builderText = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'skills/unreal-game-builder/SKILL.md')
+foreach ($companionSkill in @($expectedRuntimeSkills | Where-Object { $_ -notin @('epic-unreal-mcp', 'unreal-game-builder') })) {
+    Assert-True $builderText.Contains($companionSkill, [System.StringComparison]::Ordinal) "Game builder routes to $companionSkill"
+}
+foreach ($skill in @($publicSuite.runtime_skills | Where-Object name -ne 'epic-unreal-mcp')) {
+    Assert-True (@($skill.files | Where-Object path -ne 'SKILL.md').Count -gt 0) "$($skill.name) declares at least one non-entry resource"
+}
+
+$skillFixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("unreal-public-skill-fixture-" + [guid]::NewGuid().ToString('N'))
+try {
+    New-Item -ItemType Directory -Path $skillFixtureRoot -Force | Out-Null
+
+    $planScript = Join-Path $repoRoot 'skills/unreal-game-builder/scripts/New-UnrealGamePlan.ps1'
+    $planOutput = Join-Path $skillFixtureRoot 'plan'
+    $planResult = (& $planScript -Title 'Fixture Game' -OutputDirectory $planOutput -Json) | ConvertFrom-Json
+    Assert-True $planResult.created 'Game plan generator reports creation'
+    Assert-True (Test-Path -LiteralPath (Join-Path $planOutput 'game-brief.md') -PathType Leaf) 'Game plan generator creates the game brief'
+    Assert-True (Test-Path -LiteralPath (Join-Path $planOutput 'build-ledger.md') -PathType Leaf) 'Game plan generator creates the build ledger'
+    Assert-Throws { & $planScript -Title 'Fixture Game' -OutputDirectory $planOutput -Json } 'Game plan generator refuses to overwrite its destination'
+
+    $fixtureProjectRoot = Join-Path $skillFixtureRoot 'FixtureProject'
+    New-Item -ItemType Directory -Path (Join-Path $fixtureProjectRoot 'Config'), (Join-Path $fixtureProjectRoot 'Source/FixtureGame'), (Join-Path $fixtureProjectRoot 'Content/Maps') -Force | Out-Null
+    [ordered]@{
+        FileVersion = 3
+        EngineAssociation = '5.8'
+        Modules = @([ordered]@{ Name = 'FixtureGame'; Type = 'Runtime' })
+        Plugins = @([ordered]@{ Name = 'EnhancedInput'; Enabled = $true })
+    } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $fixtureProjectRoot 'FixtureGame.uproject') -Encoding utf8NoBOM
+    '[/Script/EngineSettings.GameMapsSettings]' | Set-Content -LiteralPath (Join-Path $fixtureProjectRoot 'Config/DefaultEngine.ini') -Encoding utf8NoBOM
+    'using UnrealBuildTool;' | Set-Content -LiteralPath (Join-Path $fixtureProjectRoot 'Source/FixtureGame/FixtureGame.Build.cs') -Encoding utf8NoBOM
+    New-Item -ItemType File -Path (Join-Path $fixtureProjectRoot 'Content/Maps/FixtureMap.umap') | Out-Null
+    $scanScript = Join-Path $repoRoot 'skills/unreal-project-context/scripts/Scan-UnrealProject.ps1'
+    $scan = (& $scanScript -Project (Join-Path $fixtureProjectRoot 'FixtureGame.uproject') -Json) | ConvertFrom-Json
+    Assert-Equal $scan.engine_association '5.8' 'Project scanner reports the engine association'
+    Assert-Equal @($scan.modules).Count 1 'Project scanner reports descriptor modules'
+    Assert-Equal @($scan.plugins).Count 1 'Project scanner reports descriptor plugins'
+    Assert-Equal @($scan.config_files).Count 1 'Project scanner reports Config files'
+    Assert-Equal @($scan.map_files).Count 1 'Project scanner reports map filenames'
+    Assert-True (@($scan.live_editor_unknowns).Count -gt 0) 'Project scanner keeps live editor state explicit and unknown'
+
+    $deliveryScript = Join-Path $repoRoot 'skills/unreal-playtest-delivery/scripts/Test-DeliveryEvidence.ps1'
+    $deliveryPath = Join-Path $skillFixtureRoot 'delivery-evidence.json'
+    [ordered]@{
+        schema_version = 1
+        completion_claimed = $true
+        gates = [ordered]@{
+            compile = 'PASS'
+            pie_player_path = 'PASS'
+            save_reopen = 'PASS'
+            package = 'PASS'
+            launch = 'PASS'
+            packaged_smoke = 'PASS'
+        }
+        evidence = @([ordered]@{ gate = 'pie_player_path'; path = 'evidence/pie.txt' })
+    } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $deliveryPath -Encoding utf8NoBOM
+    $delivery = (& $deliveryScript -Path $deliveryPath -Json) | ConvertFrom-Json
+    Assert-True $delivery.passed 'Delivery evidence validator accepts a truthful complete fixture'
+
+    $invalidDeliveryPath = Join-Path $skillFixtureRoot 'invalid-delivery-evidence.json'
+    $invalidDelivery = Get-Content -Raw -LiteralPath $deliveryPath | ConvertFrom-Json -AsHashtable
+    $invalidDelivery.gates.package = 'UNVERIFIED'
+    $invalidDelivery | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $invalidDeliveryPath -Encoding utf8NoBOM
+    $null = & pwsh -NoProfile -File $deliveryScript -Path $invalidDeliveryPath -Json 2>&1
+    Assert-True ($LASTEXITCODE -ne 0) 'Delivery evidence validator rejects a false complete claim'
+}
+finally {
+    if (Test-Path -LiteralPath $skillFixtureRoot) {
+        Remove-Item -LiteralPath $skillFixtureRoot -Recurse -Force
+    }
+}
 
 Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot 'schemas/run-result.schema.json') -PathType Leaf) 'Run result schema exists'
 Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot 'scripts/Test-RunResult.ps1') -PathType Leaf) 'Run result validator exists'
@@ -332,10 +433,11 @@ try {
             -Destination $publicRunRoot `
             -Json) | ConvertFrom-Json
         $publicManifest = Get-Content -Raw -LiteralPath $publicRun.manifest | ConvertFrom-Json
-        Assert-True (Test-Path -LiteralPath (Join-Path $publicRunRoot 'project/.agents/skills/epic-unreal-mcp/SKILL.md') -PathType Leaf) 'Public runs copy the pinned Epic Skill'
-        Assert-True (Test-Path -LiteralPath (Join-Path $publicRunRoot 'project/.agents/skills/epic-ue58-game-builder/SKILL.md') -PathType Leaf) 'Public runs copy the independent game-builder Skill'
-        Assert-True (@($publicManifest.skill_files).Count -ge 6) 'Public runs record every copied Skill file hash'
+        $publicOverlayNames = @(Get-ChildItem -LiteralPath (Join-Path $publicRunRoot 'project/.agents/skills') -Directory | Select-Object -ExpandProperty Name | Sort-Object)
+        Assert-Equal ($publicOverlayNames -join ',') (($expectedRuntimeSkills | Sort-Object) -join ',') 'Public runs copy exactly the frozen public Skill suite'
+        Assert-True (@($publicManifest.skill_files).Count -ge 10) 'Public runs record every copied Skill and provenance file hash'
         Assert-Equal $publicManifest.epic_upstream_commit '766fb42370d9e251f7524fffb12cfdbc5b11a426' 'Public runs record the Epic upstream commit'
+        Assert-Equal $publicManifest.public_skill_suite 'public-unreal-game-builder-v1' 'Public runs record the frozen public suite ID'
 
         $privateRunId = 'seele-agent-system-test-r01'
         $privateRunRoot = Join-Path (Split-Path -Parent $bootstrapDestination) "runs/$privateRunId"

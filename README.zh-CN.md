@@ -1,0 +1,214 @@
+<div align="center">
+
+# Unreal Agent Benchmark
+
+<p align="center">
+  <a href="README.md">English</a> &middot;
+  <strong>简体中文</strong>
+</p>
+
+**一个可复现的 Unreal Engine 5.8 基准，用于检验 AI Agent 能否构建、重开、打包并启动真正可玩的游戏。**
+
+[![仓库验证](https://github.com/44-99/unreal-agent-benchmark/actions/workflows/validate.yml/badge.svg)](https://github.com/44-99/unreal-agent-benchmark/actions/workflows/validate.yml)
+[![Unreal Engine 5.8](https://img.shields.io/badge/Unreal%20Engine-5.8-0E1128?logo=unrealengine)](https://www.unrealengine.com/)
+[![PowerShell 7](https://img.shields.io/badge/PowerShell-7-5391FE?logo=powershell&logoColor=white)](https://learn.microsoft.com/powershell/)
+
+[SEELE AI 官方 Unreal 游戏创建](https://www.seeles.ai/features/create/unreal-game) · [评测任务](benchmark/) · [评测结果](results/README.md) · [参与贡献](CONTRIBUTING.md)
+
+</div>
+
+## 使用 SEELE AI 创建 Unreal 游戏
+
+这个仓库是个人维护的公开 benchmark。如果你希望直接使用 SEELE AI 创建 Unreal 游戏，而不是自行搭建整套评测环境，请访问官方产品页面：
+
+### [体验 SEELE AI Unreal 游戏创建 →](https://www.seeles.ai/features/create/unreal-game)
+
+## 评测什么？
+
+很多 AI 游戏生成演示只展示截图、代码片段或编辑器操作。本 benchmark 验证完整的游戏交付链路：
+
+- 玩家可以实际操控的游戏循环；
+- 明确可观察的目标和胜利/失败状态；
+- 编译和 PIE 游戏过程；
+- 保存并重新打开后的持久性；
+- Win64 打包和打包程序启动；
+- 时间、API 成本、失败、重试及人工干预。
+
+评分归属于完整的 **模型 + Agent + MCP + Skill** 系统配置，而不是所谓的“裸模型能力”。
+
+> **当前状态：**评测协议、三个任务、公开 Skill 套件、隔离运行机制、证据格式和仓库验证已经准备完成，目前还没有发布正式跑分结果。
+
+## 对比设计
+
+每个任务都从相同的 Unreal Engine `5.8.0` Third Person Blueprint 干净工程开始。同一任务的提示词字节、初始资产、模型条件、推理等级、时间预算、成本预算、人工编辑规则和评分标准保持一致。
+
+| 配置 | 被测系统 | 公开证据 |
+| --- | --- | --- |
+| `epic-prompt-baseline` | Codex + Epic UE 5.8 MCP + 任务提示词 | 完整公开轨迹和证据 |
+| `epic-public-skill` | Codex + Epic UE 5.8 MCP + 公开 Unreal Skill 套件 | 完整公开 Skill、轨迹和证据 |
+| `seele-agent-system` | SEELE Agent + Unreal 专业生产系统 | 仅公开经批准的脱敏证据 |
+
+第一版每个“任务 × 配置”只运行一次，共九次运行。它是透明的多任务对比，不是具有统计稳定性的排行榜。
+
+| 任务 | 主要能力 | 预算 |
+| --- | --- | ---: |
+| `coastal-village-explorer-v0.1` | 探索、地形、交互和世界可读性 | 60 分钟 / 15 美元 |
+| `dungeon-escape-v0.1` | 关卡流程、目标、危险、UI 和重开 | 90 分钟 / 20 美元 |
+| `arena-bot-v0.1` | 玩家控制、AI 导航、战斗、胜负和重玩 | 120 分钟 / 30 美元 |
+
+正式任务提示词和评分标准位于 [`benchmark/`](benchmark/)。
+
+## 证据与评分
+
+每个任务总分为 100 分：
+
+| 评分维度 | 分值 |
+| --- | ---: |
+| 核心可玩循环 | 50 |
+| 工程有效性 | 15 |
+| 打包与交付 | 10 |
+| 自主验证与失败恢复 | 10 |
+| 视觉与交互质量 | 10 |
+| 效率 | 5 |
+
+声称任务完成必须提供六道验证门的直接证据：
+
+1. 编译；
+2. PIE 玩家路径；
+3. 保存并重新打开；
+4. 打包；
+5. 启动打包程序；
+6. 打包后的玩家路径冒烟测试。
+
+失败和未完成的运行也会保留。截图、编辑器中存在资产或打包命令成功，都不能单独证明游戏真正可玩。
+
+## 公开 Unreal Skill 套件
+
+`epic-public-skill` 配置使用一个原样引入的 Epic Skill，以及十八个独立编写的 Unreal 生产 Skill。
+
+| 领域 | Skills |
+| --- | --- |
+| 入口与上下文 | `unreal-game-builder`、`unreal-project-context`、`unreal-asset-management` |
+| 开发与框架 | `unreal-blueprint-cpp-authoring`、`unreal-gameplay-framework` |
+| 玩家循环 | `unreal-player-controls`、`unreal-objectives-interactions` |
+| 关卡与世界 | `unreal-level-design`、`unreal-terrain-pcg`、`unreal-world-composition` |
+| AI 与战斗 | `unreal-ai-navigation`、`unreal-combat-systems` |
+| 表现层 | `unreal-ui-umg`、`unreal-animation`、`unreal-materials-lighting`、`unreal-vfx-audio` |
+| 验证 | `unreal-performance-profiling`、`unreal-playtest-delivery` |
+
+`skills/epic-unreal-mcp` 原样保留 [`EpicGames/unreal-engine-skills-for-claude-code-plugin`](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) 中经过批准的文件，并固定到以下 commit：
+
+```text
+766fb42370d9e251f7524fffb12cfdbc5b11a426
+```
+
+[`skills/public-suite.json`](skills/public-suite.json) 固定了全部 19 个运行时 Skill 目录及其文件哈希。[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 记录了五个公开参考来源、版本、许可证、借鉴范围和 API 排除边界。
+
+验证公开 Skill 套件：
+
+```powershell
+pwsh -NoProfile -File ./scripts/Test-PublicSkills.ps1
+```
+
+## 快速开始
+
+### 环境要求
+
+- Windows 和 PowerShell 7；
+- Unreal Engine `5.8.0`，changelist `55116800`；
+- 本地合法安装的 Third Person Blueprint 模板；
+- Epic 的 `ModelContextProtocol` 和 `AllToolsets` 插件；
+- Git 和 Codex；
+- 用于录制证据的 FFmpeg 或 OBS。
+
+不要提交 API 凭据、复制的 Unreal 内容、Fab 资产或私有系统材料。
+
+### 1. 检查环境
+
+```powershell
+pwsh -NoProfile -File ./scripts/Test-BenchmarkEnvironment.ps1
+pwsh -NoProfile -File ./scripts/Test-PublicSkills.ps1
+```
+
+### 2. 创建本地基线工程
+
+```powershell
+pwsh -NoProfile -File ./scripts/New-BenchmarkProject.ps1
+```
+
+脚本会把本地已授权的 Unreal 内容复制到 Git 忽略的 `.local/baseline/UnrealAgentBench58/`。仓库不会重新分发这些内容。
+
+### 3. 创建隔离运行
+
+```powershell
+$runId = 'arena-bot-epic-public-example-r01'
+
+pwsh -NoProfile -File ./scripts/New-BenchmarkRun.ps1 `
+  -BenchmarkId arena-bot-v0.1 `
+  -RunId $runId `
+  -ConfigurationId epic-public-skill `
+  -AgentHarness codex `
+  -Model provider/model-id `
+  -Reasoning high `
+  -SkillCommit <full-public-suite-commit>
+```
+
+每次运行都拥有独立工程、精确的 `prompt.md`、证据目录和固定的 `run-manifest.json`。
+
+### 4. 记录 MCP 清单并验证运行配置
+
+使用 Epic MCP 在 `http://127.0.0.1:8000/mcp` 启动运行工程，然后执行：
+
+```powershell
+pwsh -NoProfile -File ./scripts/Test-UnrealMcp.ps1 `
+  -EvidencePath ".local/runs/$runId/evidence/mcp.json"
+
+pwsh -NoProfile -File ./scripts/Test-AgentRunConfiguration.ps1 `
+  -RunRoot ".local/runs/$runId"
+```
+
+将生成的提示词原样交给 Agent，不要添加实现提示。完整保留工具轨迹、失败、重试、成本、人工干预、PIE 证据、保存重开证据、打包日志和打包后冒烟测试。
+
+## 发布评测结果
+
+结果保存到：
+
+```text
+results/<task-id>/<configuration-id>/<run-id>/result.json
+```
+
+然后执行验证：
+
+```powershell
+pwsh -NoProfile -File ./scripts/Test-RunResult.ps1 `
+  -Path ./results/<task-id>/<configuration-id>/<run-id>/result.json
+```
+
+提交评测结果或协议修改前，运行完整仓库验证：
+
+```powershell
+pwsh -NoProfile -File ./scripts/validate_repository.ps1
+```
+
+提交任务、评分器、公开 Skill 或结果修改前，请先阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
+
+## 仓库结构
+
+```text
+benchmark/     固定的任务、提示词、预算和评分标准
+skills/        Epic Skill、独立公开 Skills 和来源清单
+schemas/       机器可读的结果格式
+scripts/       环境、基线工程、运行和验证工具
+tests/         PowerShell 行为与策略测试
+results/       评测结果格式和经过批准的证据
+docs/plans/    Benchmark 设计与实施计划
+.local/        生成的工程与证据，由 Git 忽略
+```
+
+## 项目与知识产权边界
+
+这是个人 benchmark 仓库，不是 SEELE AI 官方产品仓库。仓库可以包含原创评测自动化、公开任务、公开 Skills、许可证、数据格式和经过批准的结果证据，但不能包含雇主源代码、公司 Skill 正文、私有 MCP Schema、私有提示词或日志、专有工程、未公开资产、Unreal 模板内容、插件二进制、未授权 Fab 内容或凭据。
+
+执行 SEELE Agent、发布公司系统结果媒体、使用品牌宣传结论或披露非公开系统细节，都需要另行取得公司批准。
+
+在仓库维护者正式选择并添加许可证前，本仓库不授予通用再分发许可。

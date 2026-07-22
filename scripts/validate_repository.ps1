@@ -23,9 +23,34 @@ $requiredFiles = @(
     (Join-Path $repoRoot 'scripts/Test-UnrealMcp.ps1'),
     (Join-Path $repoRoot 'scripts/Test-AgentRunConfiguration.ps1'),
     (Join-Path $repoRoot 'skills/epic-unreal-mcp/upstream.json'),
-    (Join-Path $repoRoot 'skills/epic-ue58-game-builder/SKILL.md'),
+    (Join-Path $repoRoot 'skills/public-suite.json'),
+    (Join-Path $repoRoot 'THIRD_PARTY_NOTICES.md'),
     (Join-Path $repoRoot 'results/README.md')
 )
+$expectedRuntimeSkills = @(
+    'epic-unreal-mcp',
+    'unreal-game-builder',
+    'unreal-project-context',
+    'unreal-asset-management',
+    'unreal-blueprint-cpp-authoring',
+    'unreal-gameplay-framework',
+    'unreal-player-controls',
+    'unreal-objectives-interactions',
+    'unreal-level-design',
+    'unreal-terrain-pcg',
+    'unreal-world-composition',
+    'unreal-ai-navigation',
+    'unreal-combat-systems',
+    'unreal-ui-umg',
+    'unreal-animation',
+    'unreal-materials-lighting',
+    'unreal-vfx-audio',
+    'unreal-performance-profiling',
+    'unreal-playtest-delivery'
+)
+foreach ($skillName in $expectedRuntimeSkills) {
+    $requiredFiles += Join-Path $repoRoot "skills/$skillName/SKILL.md"
+}
 foreach ($requiredPath in $requiredFiles) {
     if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
         throw "Required file is missing: $requiredPath"
@@ -80,6 +105,26 @@ $requiredReadmeTokens = @(
     'seele-agent-system',
     'EpicGames/unreal-engine-skills-for-claude-code-plugin',
     '766fb42370d9e251f7524fffb12cfdbc5b11a426',
+    'unreal-game-builder',
+    'unreal-project-context',
+    'unreal-asset-management',
+    'unreal-blueprint-cpp-authoring',
+    'unreal-gameplay-framework',
+    'unreal-player-controls',
+    'unreal-objectives-interactions',
+    'unreal-level-design',
+    'unreal-terrain-pcg',
+    'unreal-world-composition',
+    'unreal-ai-navigation',
+    'unreal-combat-systems',
+    'unreal-ui-umg',
+    'unreal-animation',
+    'unreal-materials-lighting',
+    'unreal-vfx-audio',
+    'unreal-performance-profiling',
+    'unreal-playtest-delivery',
+    'THIRD_PARTY_NOTICES.md',
+    'public-suite.json',
     'AllToolsets',
     'Test-PublicSkills.ps1',
     'Test-AgentRunConfiguration.ps1',
