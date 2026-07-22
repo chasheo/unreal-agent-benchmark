@@ -26,7 +26,7 @@
     },
     "run_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"},
     "configuration_id": {
-      "enum": ["epic-prompt-baseline", "epic-public-skill", "seele-agent-system"]
+      "enum": ["epic-open-ecosystem", "seele-agent-system"]
     },
     "status": {"enum": ["completed", "failed", "invalid"]},
     "evidence_policy": {"enum": ["full-public", "sanitised-private-system"]},
@@ -78,7 +78,8 @@
         "reasoning": {"type": "string", "minLength": 1},
         "system_version": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
         "skill_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
-        "epic_upstream_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"}
+        "epic_upstream_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "ecosystem_lock_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
       }
     },
     "evidence": {
@@ -112,15 +113,11 @@
       }
     },
     {
-      "if": {"properties": {"configuration_id": {"const": "epic-public-skill"}}},
+      "if": {"properties": {"configuration_id": {"const": "epic-open-ecosystem"}}},
       "then": {
         "properties": {"evidence_policy": {"const": "full-public"}},
-        "allOf": [{"properties": {"provenance": {"required": ["skill_commit", "epic_upstream_commit"]}}}]
+        "allOf": [{"properties": {"provenance": {"required": ["skill_commit", "epic_upstream_commit", "ecosystem_lock_sha256"]}}}]
       }
-    },
-    {
-      "if": {"properties": {"configuration_id": {"const": "epic-prompt-baseline"}}},
-      "then": {"properties": {"evidence_policy": {"const": "full-public"}}}
     }
   ]
 }

@@ -25,14 +25,10 @@
   },
   "open_configurations": [
     {
-      "id": "epic-prompt-baseline",
-      "mcp": "Epic Unreal MCP",
-      "skill": null
-    },
-    {
-      "id": "epic-public-skill",
-      "mcp": "Epic Unreal MCP",
-      "skill": "pinned Epic Unreal MCP Skill plus independent public UE 5.8 game-builder Skill"
+      "id": "epic-open-ecosystem",
+      "mcp": "frozen public UE 5.8 open ecosystem",
+      "skill": "public-unreal-game-builder-v1",
+      "lock": "../configurations/epic-open-ecosystem-v0.1.json"
     },
     {
       "id": "seele-agent-system",

@@ -10,6 +10,20 @@ function Get-BenchmarkPluginReferences {
     ) | ForEach-Object { [pscustomobject]$_ }
 }
 
+function Get-EpicOpenEcosystemPluginReferences {
+    [CmdletBinding()]
+    param()
+
+    @(
+        [ordered]@{ Name = 'VibeUE'; Enabled = $true; TargetAllowList = @('Editor') }
+        [ordered]@{ Name = 'UE_MCP_Bridge'; Enabled = $true; TargetAllowList = @('Editor') }
+        [ordered]@{ Name = 'SoftUEBridge'; Enabled = $true }
+        [ordered]@{ Name = 'ChaosClothAsset'; Enabled = $true; TargetAllowList = @('Editor') }
+        [ordered]@{ Name = 'GameplayInsights'; Enabled = $true; TargetAllowList = @('Editor') }
+        [ordered]@{ Name = 'UmgMcp'; Enabled = $true; TargetAllowList = @('Editor') }
+    ) | ForEach-Object { [pscustomobject]$_ }
+}
+
 function New-BenchmarkProjectDescriptor {
     [CmdletBinding()]
     param(
@@ -97,7 +111,7 @@ function New-BenchmarkRunManifest {
     param(
         [Parameter(Mandatory)][ValidateSet('coastal-village-explorer-v0.1', 'dungeon-escape-v0.1', 'arena-bot-v0.1')][string]$BenchmarkId,
         [Parameter(Mandatory)][string]$RunId,
-        [Parameter(Mandatory)][ValidateSet('epic-prompt-baseline', 'epic-public-skill', 'seele-agent-system')][string]$ConfigurationId,
+        [Parameter(Mandatory)][ValidateSet('epic-open-ecosystem', 'seele-agent-system')][string]$ConfigurationId,
         [Parameter(Mandatory)][string]$AgentHarness,
         [Parameter(Mandatory)][string]$Model,
         [Parameter(Mandatory)][string]$Reasoning,
@@ -120,17 +134,17 @@ function New-BenchmarkRunManifest {
     if ($RepositoryCommit -notmatch '^[a-fA-F0-9]{40}$') {
         throw 'RepositoryCommit must contain exactly 40 hexadecimal characters.'
     }
-    if ($ConfigurationId -eq 'epic-public-skill' -and [string]::IsNullOrWhiteSpace($SkillCommit)) {
-        throw 'SkillCommit is required for epic-public-skill runs.'
+    if ($ConfigurationId -eq 'epic-open-ecosystem' -and [string]::IsNullOrWhiteSpace($SkillCommit)) {
+        throw 'SkillCommit is required for epic-open-ecosystem runs.'
     }
-    if ($ConfigurationId -eq 'epic-public-skill' -and $SkillCommit -notmatch '^[a-fA-F0-9]{40}$') {
-        throw 'SkillCommit must be a full 40-character Git commit for epic-public-skill runs.'
+    if ($ConfigurationId -eq 'epic-open-ecosystem' -and $SkillCommit -notmatch '^[a-fA-F0-9]{40}$') {
+        throw 'SkillCommit must be a full 40-character Git commit for epic-open-ecosystem runs.'
     }
     if ($ConfigurationId -eq 'seele-agent-system' -and [string]::IsNullOrWhiteSpace($SystemVersion)) {
         throw 'SystemVersion is required for seele-agent-system runs.'
     }
-    if ($ConfigurationId -ne 'epic-public-skill' -and @($SkillFiles).Count -ne 0) {
-        throw 'SkillFiles are permitted only for epic-public-skill runs.'
+    if ($ConfigurationId -ne 'epic-open-ecosystem' -and @($SkillFiles).Count -ne 0) {
+        throw 'SkillFiles are permitted only for epic-open-ecosystem runs.'
     }
     if ($WallClockMinutes -le 0 -or $MaxApiCostUsd -lt 0) {
         throw 'Run budgets must use a positive wall-clock limit and a non-negative API cost limit.'
@@ -233,6 +247,7 @@ function New-BenchmarkPromptText {
 
 Export-ModuleMember -Function @(
     'Get-BenchmarkPluginReferences',
+    'Get-EpicOpenEcosystemPluginReferences',
     'New-BenchmarkProjectDescriptor',
     'Test-BenchmarkLocalPath',
     'Assert-BenchmarkLocalPath',

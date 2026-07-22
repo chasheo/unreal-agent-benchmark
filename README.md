@@ -36,7 +36,7 @@ Most AI game-generation demos stop at screenshots, code snippets, or editor acti
 
 Scores belong to the complete **model + Agent + MCP + Skill** configuration. They are not presented as naked-model scores.
 
-> **Current status:** the protocol, three task contracts, public Skill suite, run isolation, evidence schema, and repository validation are ready. Formal scored results have not been published yet.
+> **Current status:** the UE 5.8 Canary build and cumulative coexistence test passed, and `epic-open-ecosystem-v0.1` is frozen. Formal scored results have not been published yet.
 
 ## Comparison design
 
@@ -44,11 +44,10 @@ Each task starts from the same clean Unreal Engine `5.8.0` Third Person Blueprin
 
 | Configuration | System under test | Published evidence |
 | --- | --- | --- |
-| `epic-prompt-baseline` | Codex + Epic UE 5.8 MCP + task prompt | Full public trace and evidence |
-| `epic-public-skill` | Codex + Epic UE 5.8 MCP + public Unreal Skill suite | Full public Skill, trace, and evidence |
+| `epic-open-ecosystem` | Codex + accepted public UE 5.8 MCP/CLI ecosystem + public Unreal Skill suite | Full public configuration, Skill, trace, and evidence |
 | `seele-agent-system` | SEELE Agent + its Unreal production system | Approved sanitised evidence only |
 
-The first release contains one run per task/configuration cell—nine runs in total. It is a transparent multi-task comparison, not a statistically stable leaderboard.
+The first release contains one run per task/configuration cell—six runs in total. It is a transparent multi-task comparison, not a statistically stable leaderboard.
 
 | Task | Focus | Budget |
 | --- | --- | ---: |
@@ -82,9 +81,24 @@ A valid completion claim requires direct evidence for six gates:
 
 Failed and incomplete runs remain visible. A screenshot, an editor asset, or a successful package command alone does not prove a playable result.
 
+## Frozen public UE 5.8 ecosystem
+
+The public configuration was admitted through a disposable UE `5.8.0` Canary project. Every component had to pass its own compile/runtime check and then the cumulative coexistence gates: loopback endpoints, typed mutation/readback, audited Python, PIE start/input/stop, save/close/reopen, and persisted cleanup.
+
+| Component | Frozen revision | Role |
+| --- | --- | --- |
+| Epic native MCP + AllToolsets | UE `5.8.0` CL `55116800` | Primary editor-native MCP and Toolsets |
+| VibeUE | `87ec7e63fd3552d65ac6c2d793ee2b675061a2da` | Native Toolset extensions and audited Python |
+| db-lyon `ue-mcp` | `ff3edabd86243f6cf9bb6bcab2d92e645241d962` | Broad editor/build gateway |
+| soft-ue-cli | `319635a1ffa31f9ece21193f500265e5c1cfad78` | PIE input, CLI, capture and recovery |
+| unreal-api-mcp | `21559e3932fc31db57cb383fd0f3172a18177934` | UE 5.8 C++ API lookup |
+| UnrealMotionGraphicsMCP | `adab2ead1eda523cdeb358e89b5478488551904e` | Specialized UMG/BlueCode fallback |
+
+Monolith and UnrealAgentPlayer are explicitly excluded from v0.1: Monolith did not pass the UnrealGame build and loopback-only safety gate; UnrealAgentPlayer did not compile under UE 5.8 UHT. The exact admission record, endpoints, routing rules, known issues, counts, and Python audit fields are frozen in [`epic-open-ecosystem-v0.1.json`](benchmark/configurations/epic-open-ecosystem-v0.1.json).
+
 ## Public Unreal Skill suite
 
-The `epic-public-skill` configuration uses one vendored Epic Skill plus eighteen independently authored Unreal production Skills.
+The `epic-open-ecosystem` configuration uses one vendored Epic Skill plus eighteen independently authored Unreal production Skills.
 
 | Area | Skills |
 | --- | --- |
@@ -118,7 +132,7 @@ pwsh -NoProfile -File ./scripts/Test-PublicSkills.ps1
 - Unreal Engine `5.8.0`, changelist `55116800`;
 - a locally licensed Third Person Blueprint template;
 - Epic's `ModelContextProtocol` and `AllToolsets` plugins;
-- Git and Codex;
+- Visual Studio 2022 C++ tools, Git, Codex, Node.js, Python and `uv`;
 - FFmpeg or OBS when recording evidence.
 
 Do not commit API credentials, copied Unreal content, Fab assets, or private system material.
@@ -141,12 +155,12 @@ Licensed Unreal content is copied into the ignored `.local/baseline/UnrealAgentB
 ### 3. Create an isolated run
 
 ```powershell
-$runId = 'arena-bot-epic-public-example-r01'
+$runId = 'arena-bot-epic-open-ecosystem-r01'
 
 pwsh -NoProfile -File ./scripts/New-BenchmarkRun.ps1 `
   -BenchmarkId arena-bot-v0.1 `
   -RunId $runId `
-  -ConfigurationId epic-public-skill `
+  -ConfigurationId epic-open-ecosystem `
   -AgentHarness codex `
   -Model provider/model-id `
   -Reasoning high `
@@ -157,9 +171,13 @@ Every run gets an independent project, exact `prompt.md`, evidence directory, an
 
 ### 4. Capture MCP inventory and verify the run
 
-Start the run project with Epic's MCP server on `http://127.0.0.1:8000/mcp`, then run:
+Install the exact public components from the frozen lock into the isolated run project, start Epic MCP on `127.0.0.1:8000`, db-lyon's bridge on `127.0.0.1:64033`, SoftUEBridge on `127.0.0.1:8080`, and confirm the dynamically discovered UmgMcp endpoint. Then run:
 
 ```powershell
+pwsh -NoProfile -File ./scripts/Test-EpicOpenEcosystem.ps1 `
+  -ProjectFile ".local/runs/$runId/project/UnrealAgentBench58.uproject" `
+  -EvidencePath ".local/runs/$runId/evidence/open-ecosystem.json"
+
 pwsh -NoProfile -File ./scripts/Test-UnrealMcp.ps1 `
   -EvidencePath ".local/runs/$runId/evidence/mcp.json"
 

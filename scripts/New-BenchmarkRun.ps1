@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][ValidateSet('coastal-village-explorer-v0.1', 'dungeon-escape-v0.1', 'arena-bot-v0.1')][string]$BenchmarkId,
     [Parameter(Mandatory)][string]$RunId,
-    [Parameter(Mandatory)][ValidateSet('epic-prompt-baseline', 'epic-public-skill', 'seele-agent-system')][string]$ConfigurationId,
+    [Parameter(Mandatory)][ValidateSet('epic-open-ecosystem', 'seele-agent-system')][string]$ConfigurationId,
     [Parameter(Mandatory)][string]$AgentHarness,
     [Parameter(Mandatory)][string]$Model,
     [Parameter(Mandatory)][string]$Reasoning,
@@ -24,6 +24,9 @@ if (-not (Test-Path -LiteralPath $publicSuitePath -PathType Leaf)) {
     throw "Public Skill suite manifest is missing: $publicSuitePath"
 }
 $publicSuite = Get-Content -Raw -LiteralPath $publicSuitePath | ConvertFrom-Json
+$ecosystemLockPath = Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem-v0.1.json'
+$ecosystemLock = Get-Content -Raw -LiteralPath $ecosystemLockPath | ConvertFrom-Json
+$ecosystemLockSha256 = (Get-FileHash -LiteralPath $ecosystemLockPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $publicSkillEntries = @($publicSuite.runtime_skills)
 if ($publicSuite.schema_version -ne 1 -or $publicSkillEntries.Count -eq 0) {
     throw 'Public Skill suite manifest is empty or has an unsupported schema.'
@@ -74,8 +77,8 @@ foreach ($publicSkillName in @($publicSkillEntries.name)) {
         throw "The neutral baseline must not contain a public Skill overlay: $publicSkillName"
     }
 }
-if ($ConfigurationId -eq 'epic-public-skill' -and [string]::IsNullOrWhiteSpace($SkillCommit)) {
-    throw 'SkillCommit is required for epic-public-skill runs.'
+if ($ConfigurationId -eq 'epic-open-ecosystem' -and [string]::IsNullOrWhiteSpace($SkillCommit)) {
+    throw 'SkillCommit is required for epic-open-ecosystem runs.'
 }
 if ($ConfigurationId -eq 'seele-agent-system' -and [string]::IsNullOrWhiteSpace($SystemVersion)) {
     throw 'SystemVersion is required for seele-agent-system runs.'
@@ -100,9 +103,19 @@ foreach ($item in Get-ChildItem -LiteralPath $BaselineProject -Force) {
     Copy-Item -LiteralPath $item.FullName -Destination $projectDestination -Recurse -Force
 }
 
+if ($ConfigurationId -eq 'epic-open-ecosystem') {
+    $runDescriptorPath = Join-Path $projectDestination 'UnrealAgentBench58.uproject'
+    $runDescriptor = Get-Content -Raw -LiteralPath $runDescriptorPath | ConvertFrom-Json
+    $pluginsByName = [ordered]@{}
+    foreach ($plugin in @($runDescriptor.Plugins)) { $pluginsByName[$plugin.Name] = $plugin }
+    foreach ($plugin in @(Get-EpicOpenEcosystemPluginReferences)) { $pluginsByName[$plugin.Name] = $plugin }
+    $runDescriptor.Plugins = @($pluginsByName.Values)
+    $runDescriptor | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $runDescriptorPath -Encoding utf8NoBOM
+}
+
 $skillFiles = @()
 $epicUpstreamCommit = $null
-if ($ConfigurationId -eq 'epic-public-skill') {
+if ($ConfigurationId -eq 'epic-open-ecosystem') {
     $projectSkillRoot = Join-Path $projectDestination '.agents/skills'
     New-Item -ItemType Directory -Path $projectSkillRoot -Force | Out-Null
     foreach ($skill in $publicSkillEntries) {
@@ -178,7 +191,8 @@ $runManifest | Add-Member -NotePropertyName engine -NotePropertyValue ([ordered]
 })
 $runManifest | Add-Member -NotePropertyName mcp_url -NotePropertyValue 'http://127.0.0.1:8000/mcp'
 $runManifest | Add-Member -NotePropertyName prompt_path -NotePropertyValue 'prompt.md'
-$runManifest | Add-Member -NotePropertyName public_skill_suite -NotePropertyValue $(if ($ConfigurationId -eq 'epic-public-skill') { $publicSuite.suite_id } else { $null })
+$runManifest | Add-Member -NotePropertyName public_skill_suite -NotePropertyValue $(if ($ConfigurationId -eq 'epic-open-ecosystem') { $publicSuite.suite_id } else { $null })
+$runManifest | Add-Member -NotePropertyName ecosystem_lock -NotePropertyValue $(if ($ConfigurationId -eq 'epic-open-ecosystem') { [ordered]@{ id = $ecosystemLock.lock_id; sha256 = $ecosystemLockSha256; path = 'benchmark/configurations/epic-open-ecosystem-v0.1.json' } } else { $null })
 $runManifest | Add-Member -NotePropertyName canonical_prompt_sources -NotePropertyValue @(
     [System.IO.Path]::GetRelativePath($repoRoot, $runInstructionsPath).Replace('\', '/'),
     [System.IO.Path]::GetRelativePath($repoRoot, $promptPath).Replace('\', '/')

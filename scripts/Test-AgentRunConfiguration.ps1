@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$RunRoot,
     [string]$McpEvidencePath,
+    [string]$EcosystemEvidencePath,
     [switch]$Json
 )
 
@@ -15,6 +16,9 @@ if (-not (Test-Path -LiteralPath $publicSuitePath -PathType Leaf)) {
 }
 $publicSuite = Get-Content -Raw -LiteralPath $publicSuitePath | ConvertFrom-Json
 $publicSkillEntries = @($publicSuite.runtime_skills)
+$ecosystemLockPath = Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem-v0.1.json'
+$ecosystemLock = Get-Content -Raw -LiteralPath $ecosystemLockPath | ConvertFrom-Json
+$ecosystemLockSha256 = (Get-FileHash -LiteralPath $ecosystemLockPath -Algorithm SHA256).Hash.ToLowerInvariant()
 
 function Add-ConfigurationError {
     param([Parameter(Mandatory)][string]$Message)
@@ -65,17 +69,18 @@ if ($null -ne $manifest) {
     if (-not (Test-Path -LiteralPath $manifest.project_descriptor -PathType Leaf)) { Add-ConfigurationError 'Run project descriptor is missing.' }
 
     $skillRoot = Join-Path $projectRoot '.agents/skills'
-    if ($manifest.configuration_id -eq 'epic-prompt-baseline') {
-        foreach ($skillName in @($publicSkillEntries.name)) {
-            if (Test-Path -LiteralPath (Join-Path $skillRoot $skillName)) { Add-ConfigurationError "Prompt-only run contains a public Skill: $skillName" }
-        }
-        if (@($manifest.skill_files).Count -ne 0) { Add-ConfigurationError 'Prompt-only run declares Skill files.' }
-        if ($null -ne $manifest.public_skill_suite) { Add-ConfigurationError 'Prompt-only run declares a public Skill suite.' }
-    }
-    elseif ($manifest.configuration_id -eq 'epic-public-skill') {
+    if ($manifest.configuration_id -eq 'epic-open-ecosystem') {
         if ($manifest.skill_commit -notmatch '^[a-f0-9]{40}$') { Add-ConfigurationError 'Public Skill repository commit is missing or malformed.' }
         if ($manifest.epic_upstream_commit -ne '766fb42370d9e251f7524fffb12cfdbc5b11a426') { Add-ConfigurationError 'Epic upstream Skill commit is not the frozen revision.' }
         if ($manifest.public_skill_suite -ne $publicSuite.suite_id) { Add-ConfigurationError 'Public Skill suite ID does not match the frozen manifest.' }
+        if ($manifest.ecosystem_lock.id -ne $ecosystemLock.lock_id) { Add-ConfigurationError 'Open-ecosystem lock ID does not match the frozen manifest.' }
+        if ($manifest.ecosystem_lock.sha256 -ne $ecosystemLockSha256) { Add-ConfigurationError 'Open-ecosystem lock hash does not match the frozen manifest.' }
+        $runDescriptor = Get-Content -Raw -LiteralPath $manifest.project_descriptor | ConvertFrom-Json
+        $requiredProjectPlugins = @($ecosystemLock.project_plugins | Sort-Object)
+        $enabledProjectPlugins = @($runDescriptor.Plugins | Where-Object Enabled -eq $true | Select-Object -ExpandProperty Name | Sort-Object)
+        foreach ($requiredPlugin in $requiredProjectPlugins) {
+            if ($enabledProjectPlugins -notcontains $requiredPlugin) { Add-ConfigurationError "Required open-ecosystem plugin is not enabled: $requiredPlugin" }
+        }
         $actualOverlayNames = if (Test-Path -LiteralPath $skillRoot -PathType Container) {
             @(Get-ChildItem -LiteralPath $skillRoot -Directory | Select-Object -ExpandProperty Name | Sort-Object)
         }
@@ -131,9 +136,31 @@ else {
     if ($mcpEvidence.success -ne $true) { Add-ConfigurationError 'MCP inventory evidence did not pass.' }
     if ($null -ne $manifest -and $mcpEvidence.url -ne $manifest.mcp_url) { Add-ConfigurationError 'MCP evidence URL differs from the run manifest.' }
     if (@($mcpEvidence.toolsets).Count -eq 0) { Add-ConfigurationError 'MCP inventory contains no dynamic toolsets.' }
-    $topLevelNames = @($mcpEvidence.tools.name | Sort-Object)
-    if (($topLevelNames -join ',') -ne 'call_tool,describe_toolset,list_toolsets') {
-        Add-ConfigurationError 'Tool-search mode must expose exactly the three official meta-tools at top level.'
+    if ($null -ne $manifest -and $manifest.configuration_id -eq 'epic-open-ecosystem') {
+        $topLevelNames = @($mcpEvidence.tools.name | Sort-Object)
+        $requiredTopLevelNames = @('call_tool', 'deep_research', 'describe_toolset', 'discover_python_class', 'discover_python_function', 'discover_python_module', 'execute_python_code', 'list_python_subsystems', 'list_toolsets', 'terrain_data') | Sort-Object
+        if (($topLevelNames -join ',') -ne ($requiredTopLevelNames -join ',')) {
+            Add-ConfigurationError 'The Epic endpoint does not match the frozen Epic + VibeUE top-level tool surface.'
+        }
+    }
+}
+
+if ($null -ne $manifest -and $manifest.configuration_id -eq 'epic-open-ecosystem') {
+    if ([string]::IsNullOrWhiteSpace($EcosystemEvidencePath)) {
+        $EcosystemEvidencePath = Join-Path $RunRoot 'evidence/open-ecosystem.json'
+    }
+    $EcosystemEvidencePath = [System.IO.Path]::GetFullPath($EcosystemEvidencePath)
+    Assert-BenchmarkLocalPath -RepositoryRoot $repoRoot -Path $EcosystemEvidencePath
+    if (-not (Test-Path -LiteralPath $EcosystemEvidencePath -PathType Leaf)) {
+        Add-ConfigurationError "Open-ecosystem coexistence evidence is missing: $EcosystemEvidencePath"
+    }
+    else {
+        $ecosystemEvidence = Get-Content -Raw -LiteralPath $EcosystemEvidencePath | ConvertFrom-Json
+        if ($ecosystemEvidence.success -ne $true) { Add-ConfigurationError 'Open-ecosystem coexistence evidence did not pass.' }
+        if ($ecosystemEvidence.lock_id -ne $ecosystemLock.lock_id -or $ecosystemEvidence.lock_sha256 -ne $ecosystemLockSha256) { Add-ConfigurationError 'Open-ecosystem evidence does not match the frozen lock.' }
+        foreach ($endpointName in @('epic_mcp', 'db_lyon_bridge', 'soft_ue_bridge', 'umg_mcp')) {
+            if ($ecosystemEvidence.endpoints.$endpointName.available -ne $true) { Add-ConfigurationError "Open-ecosystem endpoint did not pass: $endpointName" }
+        }
     }
 }
 

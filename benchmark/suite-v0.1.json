@@ -26,18 +26,12 @@
   ],
   "configurations": [
     {
-      "id": "epic-prompt-baseline",
+      "id": "epic-open-ecosystem",
       "agent": "Codex",
-      "mcp": "Epic Unreal MCP",
-      "skill_policy": "no-project-unreal-skill",
-      "evidence_policy": "full-public"
-    },
-    {
-      "id": "epic-public-skill",
-      "agent": "Codex",
-      "mcp": "Epic Unreal MCP",
+      "mcp": "frozen-public-ue58-ecosystem",
       "skill_policy": "pinned-public-skills",
-      "evidence_policy": "full-public"
+      "evidence_policy": "full-public",
+      "lock": "benchmark/configurations/epic-open-ecosystem-v0.1.json"
     },
     {
       "id": "seele-agent-system",
@@ -51,6 +45,7 @@
     "manual_project_edits": 0,
     "infrastructure_restart_limit": 1,
     "failed_runs_retained": true,
-    "canonical_prompt_identical_within_task": true
+    "canonical_prompt_identical_within_task": true,
+    "same_starting_project_within_task": true
   }
 }

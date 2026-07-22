@@ -48,12 +48,35 @@ function Write-FixtureMcpEvidence {
         url = 'http://127.0.0.1:8000/mcp'
         success = $true
         tools = @(
+            [ordered]@{ name = 'deep_research'; description = 'research' },
+            [ordered]@{ name = 'execute_python_code'; description = 'python' },
+            [ordered]@{ name = 'discover_python_module'; description = 'module' },
+            [ordered]@{ name = 'discover_python_class'; description = 'class' },
+            [ordered]@{ name = 'discover_python_function'; description = 'function' },
+            [ordered]@{ name = 'list_python_subsystems'; description = 'subsystems' },
+            [ordered]@{ name = 'terrain_data'; description = 'terrain' },
             [ordered]@{ name = 'list_toolsets'; description = 'list' },
             [ordered]@{ name = 'describe_toolset'; description = 'describe' },
             [ordered]@{ name = 'call_tool'; description = 'call' }
         )
         toolsets = @('ActorToolset', 'BlueprintToolset')
     } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $evidencePath -Encoding utf8NoBOM
+    $manifest = Get-Content -Raw -LiteralPath (Join-Path $RunRoot 'run-manifest.json') | ConvertFrom-Json
+    if ($manifest.configuration_id -eq 'epic-open-ecosystem') {
+        [ordered]@{
+            schema_version = 1
+            configuration_id = 'epic-open-ecosystem'
+            lock_id = $manifest.ecosystem_lock.id
+            lock_sha256 = $manifest.ecosystem_lock.sha256
+            success = $true
+            endpoints = [ordered]@{
+                epic_mcp = [ordered]@{ available = $true }
+                db_lyon_bridge = [ordered]@{ available = $true }
+                soft_ue_bridge = [ordered]@{ available = $true }
+                umg_mcp = [ordered]@{ available = $true }
+            }
+        } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $RunRoot 'evidence/open-ecosystem.json') -Encoding utf8NoBOM
+    }
     return $evidencePath
 }
 
@@ -61,9 +84,18 @@ $suitePath = Join-Path $repoRoot 'benchmark/suite-v0.1.json'
 Assert-True (Test-Path -LiteralPath $suitePath -PathType Leaf) 'The suite manifest exists'
 $suite = Get-Content -Raw -LiteralPath $suitePath | ConvertFrom-Json
 Assert-Equal @($suite.tasks).Count 3 'The suite freezes three tasks'
-Assert-Equal @($suite.configurations).Count 3 'The suite freezes three system configurations'
+Assert-Equal @($suite.configurations).Count 2 'The suite freezes two system configurations'
 Assert-Equal (($suite.tasks.id | Sort-Object) -join ',') 'arena-bot-v0.1,coastal-village-explorer-v0.1,dungeon-escape-v0.1' 'Task IDs are frozen'
-Assert-Equal (($suite.configurations.id | Sort-Object) -join ',') 'epic-prompt-baseline,epic-public-skill,seele-agent-system' 'Configuration IDs are frozen'
+Assert-Equal (($suite.configurations.id | Sort-Object) -join ',') 'epic-open-ecosystem,seele-agent-system' 'Configuration IDs are frozen'
+
+$ecosystemLockPath = Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem-v0.1.json'
+Assert-True (Test-Path -LiteralPath $ecosystemLockPath -PathType Leaf) 'The accepted open-ecosystem lock exists'
+$ecosystemLock = Get-Content -Raw -LiteralPath $ecosystemLockPath | ConvertFrom-Json
+Assert-Equal $ecosystemLock.canary_acceptance.result 'pass' 'The frozen ecosystem passed Canary acceptance'
+Assert-Equal ((@($ecosystemLock.components.id) | Sort-Object) -join ',') 'db-lyon-ue-mcp,epic-native-mcp,soft-ue-cli,unreal-api-mcp,unreal-motion-graphics-mcp,vibeue' 'Only accepted public components are admitted'
+Assert-Equal ((@($ecosystemLock.excluded_components.id) | Sort-Object) -join ',') 'monolith,unreal-agent-player' 'Failed or unsafe Canary components remain excluded'
+Assert-Equal $ecosystemLock.canary_acceptance.gates.pie_start_input_stop 'pass' 'PIE and input coexistence passed'
+Assert-Equal $ecosystemLock.canary_acceptance.gates.save_close_reopen 'pass' 'Save and reopen coexistence passed'
 
 $runInstructionsPath = Join-Path $repoRoot 'benchmark/run-instructions.md'
 Assert-True (Test-Path -LiteralPath $runInstructionsPath -PathType Leaf) 'Shared run instructions exist'
@@ -212,6 +244,9 @@ Assert-True ($pluginReferences.Name -contains 'ModelContextProtocol') 'MCP is en
 Assert-True ($pluginReferences.Name -contains 'AllToolsets') 'Epic AllToolsets is enabled'
 Assert-Equal @($pluginReferences | Where-Object Name -eq 'ModelContextProtocol')[0].TargetAllowList[0] 'Editor' 'MCP is restricted to Editor targets'
 Assert-Equal @($pluginReferences | Where-Object Name -eq 'AllToolsets')[0].TargetAllowList[0] 'Editor' 'AllToolsets is restricted to Editor targets'
+$ecosystemPluginReferences = @(Get-EpicOpenEcosystemPluginReferences)
+Assert-Equal $ecosystemPluginReferences.Count 6 'The accepted public ecosystem freezes six project plugin references'
+Assert-Equal (($ecosystemPluginReferences.Name | Sort-Object) -join ',') 'ChaosClothAsset,GameplayInsights,SoftUEBridge,UE_MCP_Bridge,UmgMcp,VibeUE' 'Only Canary-accepted project plugins are enabled'
 
 $descriptor = New-BenchmarkProjectDescriptor -BaseDescriptor ([pscustomobject]@{
     FileVersion = 3
@@ -249,21 +284,22 @@ finally {
 
 $manifest = New-BenchmarkRunManifest `
     -BenchmarkId 'arena-bot-v0.1' `
-    -RunId 'epic-prompt-baseline-gpt-test-r01' `
-    -ConfigurationId 'epic-prompt-baseline' `
+    -RunId 'epic-open-ecosystem-gpt-test-r01' `
+    -ConfigurationId 'epic-open-ecosystem' `
     -AgentHarness 'opencode' `
     -Model 'test/model' `
     -Reasoning 'high' `
     -PromptSha256 ('a' * 64) `
     -RepositoryCommit ('b' * 40) `
     -WallClockMinutes 120 `
-    -MaxApiCostUsd 30
+    -MaxApiCostUsd 30 `
+    -SkillCommit ('c' * 40)
 Assert-Equal $manifest.benchmark_id 'arena-bot-v0.1' 'The run manifest freezes the benchmark ID'
 Assert-Equal $manifest.reasoning 'high' 'The run manifest freezes the reasoning mode'
 Assert-Equal $manifest.manual_project_edits 0 'Manual edits start at zero'
 Assert-Equal $manifest.infrastructure_interventions 0 'Infrastructure interventions start at zero'
 Assert-Throws {
-    New-BenchmarkRunManifest -BenchmarkId 'arena-bot-v0.1' -RunId 'bad id' -ConfigurationId 'epic-prompt-baseline' -AgentHarness 'x' -Model 'y' -Reasoning 'high' -PromptSha256 ('a' * 64) -RepositoryCommit ('b' * 40) -WallClockMinutes 120 -MaxApiCostUsd 30
+    New-BenchmarkRunManifest -BenchmarkId 'arena-bot-v0.1' -RunId 'bad id' -ConfigurationId 'epic-open-ecosystem' -AgentHarness 'x' -Model 'y' -Reasoning 'high' -PromptSha256 ('a' * 64) -RepositoryCommit ('b' * 40) -WallClockMinutes 120 -MaxApiCostUsd 30 -SkillCommit ('c' * 40)
 } 'Run IDs with spaces are rejected'
 Assert-Throws {
     New-BenchmarkRunManifest -BenchmarkId 'arena-bot-v0.1' -RunId 'private-test-r01' -ConfigurationId 'seele-agent-system' -AgentHarness 'seele-agent' -Model 'test/model' -Reasoning 'high' -PromptSha256 ('a' * 64) -RepositoryCommit ('b' * 40) -WallClockMinutes 120 -MaxApiCostUsd 30
@@ -385,16 +421,17 @@ try {
         Assert-Equal @($baselineManifest.shared_content_packs | Where-Object { $_.aggregate_sha256 -match '^[a-f0-9]{64}$' }).Count 3 'Shared content pack hashes are recorded'
         Assert-Throws { & $bootstrapScript -EngineRoot $fixtureRoot -Destination $bootstrapDestination -Json } 'Bootstrap refuses to overwrite an existing destination'
 
-        $runId = 'epic-prompt-baseline-test-r01'
+        $runId = 'epic-open-ecosystem-test-r01'
         $runRoot = Join-Path (Split-Path -Parent $bootstrapDestination) "runs/$runId"
         $newRunScript = Join-Path $repoRoot 'scripts/New-BenchmarkRun.ps1'
         $runJson = & $newRunScript `
             -BenchmarkId 'arena-bot-v0.1' `
             -RunId $runId `
-            -ConfigurationId 'epic-prompt-baseline' `
-            -AgentHarness 'opencode' `
+            -ConfigurationId 'epic-open-ecosystem' `
+            -AgentHarness 'codex' `
             -Model 'test/model' `
             -Reasoning 'high' `
+            -SkillCommit ('c' * 40) `
             -BaselineProject $bootstrapDestination `
             -Destination $runRoot `
             -Json
@@ -410,34 +447,26 @@ try {
         Assert-True $frozenPrompt.Contains('# ArenaBot v0.1 Task Contract', [System.StringComparison]::Ordinal) 'Assembled prompt contains the selected task contract'
         $runManifest = Get-Content -Raw -LiteralPath $run.manifest | ConvertFrom-Json
         Assert-Equal $runManifest.run_id $runId 'Run manifest records the run ID'
-        Assert-Equal $runManifest.configuration_id 'epic-prompt-baseline' 'Run manifest records the configuration'
+        Assert-Equal $runManifest.configuration_id 'epic-open-ecosystem' 'Run manifest records the configuration'
         Assert-Equal $runManifest.wall_clock_minutes 120 'Run manifest uses the frozen wall-clock budget'
         Assert-Equal $runManifest.max_api_cost_usd 30 'Run manifest uses the frozen cost budget'
         Assert-True ($runManifest.prompt_sha256 -match '^[a-f0-9]{64}$') 'Run manifest hashes the canonical task prompt'
         Assert-Equal $runManifest.prompt_sha256 (Get-FileHash -LiteralPath $frozenPromptPath -Algorithm SHA256).Hash.ToLowerInvariant() 'Run manifest hashes the exact assembled prompt artifact'
         Assert-Equal $runManifest.prompt_path 'prompt.md' 'Run manifest records the frozen prompt artifact'
         Assert-Equal $runManifest.benchmark_id 'arena-bot-v0.1' 'Run creation records the selected task'
-        Assert-True (-not (Test-Path -LiteralPath (Join-Path $runRoot 'project/.agents/skills') -PathType Container)) 'Prompt-only runs contain no project Skill overlay'
-
-        $publicRunId = 'epic-public-skill-test-r01'
-        $publicRunRoot = Join-Path (Split-Path -Parent $bootstrapDestination) "runs/$publicRunId"
-        $publicRun = (& $newRunScript `
-            -BenchmarkId 'arena-bot-v0.1' `
-            -RunId $publicRunId `
-            -ConfigurationId 'epic-public-skill' `
-            -AgentHarness 'codex' `
-            -Model 'test/model' `
-            -Reasoning 'high' `
-            -SkillCommit ('c' * 40) `
-            -BaselineProject $bootstrapDestination `
-            -Destination $publicRunRoot `
-            -Json) | ConvertFrom-Json
-        $publicManifest = Get-Content -Raw -LiteralPath $publicRun.manifest | ConvertFrom-Json
-        $publicOverlayNames = @(Get-ChildItem -LiteralPath (Join-Path $publicRunRoot 'project/.agents/skills') -Directory | Select-Object -ExpandProperty Name | Sort-Object)
+        $publicManifest = $runManifest
+        $publicRunRoot = $runRoot
+        $publicOverlayNames = @(Get-ChildItem -LiteralPath (Join-Path $runRoot 'project/.agents/skills') -Directory | Select-Object -ExpandProperty Name | Sort-Object)
         Assert-Equal ($publicOverlayNames -join ',') (($expectedRuntimeSkills | Sort-Object) -join ',') 'Public runs copy exactly the frozen public Skill suite'
         Assert-True (@($publicManifest.skill_files).Count -ge 10) 'Public runs record every copied Skill and provenance file hash'
         Assert-Equal $publicManifest.epic_upstream_commit '766fb42370d9e251f7524fffb12cfdbc5b11a426' 'Public runs record the Epic upstream commit'
         Assert-Equal $publicManifest.public_skill_suite 'public-unreal-game-builder-v1' 'Public runs record the frozen public suite ID'
+        Assert-Equal $publicManifest.ecosystem_lock.id 'epic-open-ecosystem-v0.1' 'Public runs record the frozen ecosystem lock ID'
+        Assert-Equal $publicManifest.ecosystem_lock.sha256 (Get-FileHash -LiteralPath $ecosystemLockPath -Algorithm SHA256).Hash.ToLowerInvariant() 'Public runs record the frozen ecosystem lock hash'
+        $publicRunDescriptor = Get-Content -Raw -LiteralPath $run.project | ConvertFrom-Json
+        foreach ($requiredPlugin in @($ecosystemLock.project_plugins)) {
+            Assert-Equal @($publicRunDescriptor.Plugins | Where-Object { $_.Name -eq $requiredPlugin -and $_.Enabled -eq $true }).Count 1 "Public run enables $requiredPlugin exactly once"
+        }
 
         $privateRunId = 'seele-agent-system-test-r01'
         $privateRunRoot = Join-Path (Split-Path -Parent $bootstrapDestination) "runs/$privateRunId"
@@ -456,11 +485,10 @@ try {
         Assert-Equal $privateManifest.evidence_policy 'sanitised-private-system' 'Private runs freeze the sanitised evidence policy'
         Assert-Equal $privateManifest.system_version 'approved-opaque-v1' 'Private runs record only the opaque system version'
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $privateRunRoot 'project/.agents/skills') -PathType Container)) 'Private runs copy no company Skill files'
-        Assert-Equal $runManifest.prompt_sha256 $publicManifest.prompt_sha256 'Prompt hash matches between prompt-only and public-Skill runs'
         Assert-Equal $runManifest.prompt_sha256 $privateManifest.prompt_sha256 'Prompt hash matches between public and private runs'
         $runConfigurationScript = Join-Path $repoRoot 'scripts/Test-AgentRunConfiguration.ps1'
         Assert-True (Test-Path -LiteralPath $runConfigurationScript -PathType Leaf) 'Run configuration validator exists'
-        foreach ($fixtureRunRoot in @($runRoot, $publicRunRoot, $privateRunRoot)) {
+        foreach ($fixtureRunRoot in @($runRoot, $privateRunRoot)) {
             Write-FixtureMcpEvidence -RunRoot $fixtureRunRoot | Out-Null
             $configurationReport = (& $runConfigurationScript -RunRoot $fixtureRunRoot -Json) | ConvertFrom-Json
             Assert-True $configurationReport.passed "Run configuration passes for $($configurationReport.configuration_id)"
@@ -500,8 +528,8 @@ try {
             schema_version = 1
             suite_id = 'unreal-agent-bench-v0.1'
             benchmark_id = 'arena-bot-v0.1'
-            run_id = 'epic-public-skill-test-r01'
-            configuration_id = 'epic-public-skill'
+            run_id = 'epic-open-ecosystem-test-r01'
+            configuration_id = 'epic-open-ecosystem'
             status = 'completed'
             evidence_policy = 'full-public'
             score = $scoreFixture
@@ -514,6 +542,7 @@ try {
                 reasoning = 'high'
                 skill_commit = ('c' * 40)
                 epic_upstream_commit = '766fb42370d9e251f7524fffb12cfdbc5b11a426'
+                ecosystem_lock_sha256 = (Get-FileHash -LiteralPath $ecosystemLockPath -Algorithm SHA256).Hash.ToLowerInvariant()
             }
             evidence = @([ordered]@{ type = 'trace'; path = 'evidence/summary.txt' })
         }
@@ -528,6 +557,7 @@ try {
         $privateResult.evidence_policy = 'sanitised-private-system'
         $privateResult.provenance.Remove('skill_commit')
         $privateResult.provenance.Remove('epic_upstream_commit')
+        $privateResult.provenance.Remove('ecosystem_lock_sha256')
         $privateResult.provenance.system_version = 'approved-opaque-v1'
         $privateResult.evidence[0].type = 'log'
         $privateResultPath = Join-Path $privateResultRoot 'result.json'
@@ -549,7 +579,7 @@ try {
         $null = & pwsh -NoProfile -File $resultValidator -Path $leakedPathPath -Json 2>&1
         Assert-True ($LASTEXITCODE -ne 0) 'An absolute private evidence path is rejected'
         Assert-Throws {
-            & $newRunScript -BenchmarkId 'arena-bot-v0.1' -RunId $runId -ConfigurationId 'epic-prompt-baseline' -AgentHarness 'opencode' -Model 'test/model' -Reasoning 'high' -BaselineProject $bootstrapDestination -Destination $runRoot -Json
+            & $newRunScript -BenchmarkId 'arena-bot-v0.1' -RunId $runId -ConfigurationId 'epic-open-ecosystem' -AgentHarness 'codex' -Model 'test/model' -Reasoning 'high' -SkillCommit ('c' * 40) -BaselineProject $bootstrapDestination -Destination $runRoot -Json
         } 'Run creation refuses to overwrite an existing run'
     }
     finally {

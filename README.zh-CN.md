@@ -36,7 +36,7 @@
 
 评分归属于完整的 **模型 + Agent + MCP + Skill** 系统配置，而不是所谓的“裸模型能力”。
 
-> **当前状态：**评测协议、三个任务、公开 Skill 套件、隔离运行机制、证据格式和仓库验证已经准备完成，目前还没有发布正式跑分结果。
+> **当前状态：**UE 5.8 Canary 编译和累计共存测试已经通过，`epic-open-ecosystem-v0.1` 已冻结；目前还没有发布正式跑分结果。
 
 ## 对比设计
 
@@ -44,11 +44,10 @@
 
 | 配置 | 被测系统 | 公开证据 |
 | --- | --- | --- |
-| `epic-prompt-baseline` | Codex + Epic UE 5.8 MCP + 任务提示词 | 完整公开轨迹和证据 |
-| `epic-public-skill` | Codex + Epic UE 5.8 MCP + 公开 Unreal Skill 套件 | 完整公开 Skill、轨迹和证据 |
+| `epic-open-ecosystem` | Codex + 通过验收的 UE 5.8 公开 MCP/CLI 生态 + 公开 Unreal Skill 套件 | 完整公开配置、Skill、轨迹和证据 |
 | `seele-agent-system` | SEELE Agent + Unreal 专业生产系统 | 仅公开经批准的脱敏证据 |
 
-第一版每个“任务 × 配置”只运行一次，共九次运行。它是透明的多任务对比，不是具有统计稳定性的排行榜。
+第一版每个“任务 × 配置”只运行一次，共六次运行。它是透明的多任务对比，不是具有统计稳定性的排行榜。
 
 | 任务 | 主要能力 | 预算 |
 | --- | --- | ---: |
@@ -82,9 +81,24 @@
 
 失败和未完成的运行也会保留。截图、编辑器中存在资产或打包命令成功，都不能单独证明游戏真正可玩。
 
+## 冻结的 UE 5.8 公开生态
+
+公开配置先在一次性 UE `5.8.0` Canary 工程中逐项验收。每个组件必须先通过独立编译/运行检查，再通过累计共存门槛：本地回环端点、类型化写入回查、受审计 Python、PIE 启动/输入/停止、保存/关闭/重开以及清理持久化。
+
+| 组件 | 冻结版本 | 作用 |
+| --- | --- | --- |
+| Epic 原生 MCP + AllToolsets | UE `5.8.0` CL `55116800` | 主要的编辑器原生 MCP 与 Toolsets |
+| VibeUE | `87ec7e63fd3552d65ac6c2d793ee2b675061a2da` | 原生 Toolset 扩展和受审计 Python |
+| db-lyon `ue-mcp` | `ff3edabd86243f6cf9bb6bcab2d92e645241d962` | 广覆盖编辑器与构建网关 |
+| soft-ue-cli | `319635a1ffa31f9ece21193f500265e5c1cfad78` | PIE 输入、CLI、取证与恢复 |
+| unreal-api-mcp | `21559e3932fc31db57cb383fd0f3172a18177934` | UE 5.8 C++ API 查询 |
+| UnrealMotionGraphicsMCP | `adab2ead1eda523cdeb358e89b5478488551904e` | 专门的 UMG/BlueCode 后备能力 |
+
+Monolith 和 UnrealAgentPlayer 被明确排除在 v0.1 之外：Monolith 没有通过 UnrealGame 构建与仅回环监听安全门；UnrealAgentPlayer 没有通过 UE 5.8 UHT 编译。完整的准入记录、端点、能力路由、已知问题、数量和 Python 审计字段固定在 [`epic-open-ecosystem-v0.1.json`](benchmark/configurations/epic-open-ecosystem-v0.1.json)。
+
 ## 公开 Unreal Skill 套件
 
-`epic-public-skill` 配置使用一个原样引入的 Epic Skill，以及十八个独立编写的 Unreal 生产 Skill。
+`epic-open-ecosystem` 配置使用一个原样引入的 Epic Skill，以及十八个独立编写的 Unreal 生产 Skill。
 
 | 领域 | Skills |
 | --- | --- |
@@ -118,7 +132,7 @@ pwsh -NoProfile -File ./scripts/Test-PublicSkills.ps1
 - Unreal Engine `5.8.0`，changelist `55116800`；
 - 本地合法安装的 Third Person Blueprint 模板；
 - Epic 的 `ModelContextProtocol` 和 `AllToolsets` 插件；
-- Git 和 Codex；
+- Visual Studio 2022 C++ 工具链、Git、Codex、Node.js、Python 和 `uv`；
 - 用于录制证据的 FFmpeg 或 OBS。
 
 不要提交 API 凭据、复制的 Unreal 内容、Fab 资产或私有系统材料。
@@ -141,12 +155,12 @@ pwsh -NoProfile -File ./scripts/New-BenchmarkProject.ps1
 ### 3. 创建隔离运行
 
 ```powershell
-$runId = 'arena-bot-epic-public-example-r01'
+$runId = 'arena-bot-epic-open-ecosystem-r01'
 
 pwsh -NoProfile -File ./scripts/New-BenchmarkRun.ps1 `
   -BenchmarkId arena-bot-v0.1 `
   -RunId $runId `
-  -ConfigurationId epic-public-skill `
+  -ConfigurationId epic-open-ecosystem `
   -AgentHarness codex `
   -Model provider/model-id `
   -Reasoning high `
@@ -157,9 +171,13 @@ pwsh -NoProfile -File ./scripts/New-BenchmarkRun.ps1 `
 
 ### 4. 记录 MCP 清单并验证运行配置
 
-使用 Epic MCP 在 `http://127.0.0.1:8000/mcp` 启动运行工程，然后执行：
+把冻结清单中的公开组件按固定版本安装到隔离运行工程，启动 `127.0.0.1:8000` 的 Epic MCP、`127.0.0.1:64033` 的 db-lyon bridge、`127.0.0.1:8080` 的 SoftUEBridge，并确认 UmgMcp 动态端点可发现，然后执行：
 
 ```powershell
+pwsh -NoProfile -File ./scripts/Test-EpicOpenEcosystem.ps1 `
+  -ProjectFile ".local/runs/$runId/project/UnrealAgentBench58.uproject" `
+  -EvidencePath ".local/runs/$runId/evidence/open-ecosystem.json"
+
 pwsh -NoProfile -File ./scripts/Test-UnrealMcp.ps1 `
   -EvidencePath ".local/runs/$runId/evidence/mcp.json"
 

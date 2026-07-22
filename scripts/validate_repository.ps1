@@ -22,6 +22,8 @@ $requiredFiles = @(
     (Join-Path $repoRoot 'scripts/New-BenchmarkRun.ps1'),
     (Join-Path $repoRoot 'scripts/Test-UnrealMcp.ps1'),
     (Join-Path $repoRoot 'scripts/Test-AgentRunConfiguration.ps1'),
+    (Join-Path $repoRoot 'scripts/Test-EpicOpenEcosystem.ps1'),
+    (Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem-v0.1.json'),
     (Join-Path $repoRoot 'skills/epic-unreal-mcp/upstream.json'),
     (Join-Path $repoRoot 'skills/public-suite.json'),
     (Join-Path $repoRoot 'THIRD_PARTY_NOTICES.md'),
@@ -61,13 +63,30 @@ $suite = Get-Content -Raw -LiteralPath $suitePath | ConvertFrom-Json
 if ($suite.engine.version -ne '5.8.0' -or [int64]$suite.engine.changelist -ne 55116800) {
     throw 'The suite must freeze UE 5.8.0 CL 55116800.'
 }
-if (@($suite.tasks).Count -ne 3 -or @($suite.configurations).Count -ne 3 -or $suite.runs_per_task_configuration -ne 1) {
-    throw 'The initial suite must contain three tasks, three configurations, and one run per cell.'
+if (@($suite.tasks).Count -ne 3 -or @($suite.configurations).Count -ne 2 -or $suite.runs_per_task_configuration -ne 1) {
+    throw 'The initial suite must contain three tasks, two configurations, and one run per cell.'
 }
 $expectedTasks = @('arena-bot-v0.1', 'coastal-village-explorer-v0.1', 'dungeon-escape-v0.1')
-$expectedConfigurations = @('epic-prompt-baseline', 'epic-public-skill', 'seele-agent-system')
+$expectedConfigurations = @('epic-open-ecosystem', 'seele-agent-system')
 if ((@($suite.tasks.id | Sort-Object) -join ',') -ne ($expectedTasks -join ',')) { throw 'Suite task IDs drifted.' }
 if ((@($suite.configurations.id | Sort-Object) -join ',') -ne ($expectedConfigurations -join ',')) { throw 'Suite configuration IDs drifted.' }
+
+$ecosystemLockPath = Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem-v0.1.json'
+$ecosystemLock = Get-Content -Raw -LiteralPath $ecosystemLockPath | ConvertFrom-Json
+$expectedIncludedComponents = @('db-lyon-ue-mcp', 'epic-native-mcp', 'soft-ue-cli', 'unreal-api-mcp', 'unreal-motion-graphics-mcp', 'vibeue')
+$expectedExcludedComponents = @('monolith', 'unreal-agent-player')
+if ($ecosystemLock.lock_id -ne 'epic-open-ecosystem-v0.1' -or $ecosystemLock.canary_acceptance.result -ne 'pass') {
+    throw 'The open-ecosystem lock is not the accepted Canary v0.1 configuration.'
+}
+if ((@($ecosystemLock.components.id | Sort-Object) -join ',') -ne ($expectedIncludedComponents -join ',')) {
+    throw 'The admitted open-ecosystem component set drifted.'
+}
+if ((@($ecosystemLock.excluded_components.id | Sort-Object) -join ',') -ne ($expectedExcludedComponents -join ',')) {
+    throw 'The rejected Canary component set drifted.'
+}
+if ($ecosystemLock.endpoints.epic_mcp -ne 'http://127.0.0.1:8000/mcp' -or $ecosystemLock.execute_python_policy.mode -ne 'allowed_and_audited') {
+    throw 'The open-ecosystem endpoint or Python audit policy drifted.'
+}
 
 $requiredDimensions = @(
     'core_loop',
@@ -100,8 +119,12 @@ $requiredReadmeTokens = @(
     'coastal-village-explorer-v0.1',
     'dungeon-escape-v0.1',
     'arena-bot-v0.1',
-    'epic-prompt-baseline',
-    'epic-public-skill',
+    'epic-open-ecosystem',
+    'epic-open-ecosystem-v0.1',
+    '87ec7e63fd3552d65ac6c2d793ee2b675061a2da',
+    'ff3edabd86243f6cf9bb6bcab2d92e645241d962',
+    '319635a1ffa31f9ece21193f500265e5c1cfad78',
+    'adab2ead1eda523cdeb358e89b5478488551904e',
     'seele-agent-system',
     'EpicGames/unreal-engine-skills-for-claude-code-plugin',
     '766fb42370d9e251f7524fffb12cfdbc5b11a426',
@@ -128,6 +151,7 @@ $requiredReadmeTokens = @(
     'AllToolsets',
     'Test-PublicSkills.ps1',
     'Test-AgentRunConfiguration.ps1',
+    'Test-EpicOpenEcosystem.ps1',
     'Test-RunResult.ps1',
     '-BenchmarkId'
 )
