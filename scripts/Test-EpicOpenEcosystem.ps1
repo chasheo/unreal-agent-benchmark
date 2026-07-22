@@ -4,7 +4,7 @@ param(
     [string]$EvidencePath,
     [uri]$EpicUrl = 'http://127.0.0.1:8000/mcp',
     [uri]$SoftUrl = 'http://127.0.0.1:8080/bridge',
-    [int]$DbLyonPort = 64033,
+    [ValidateRange(0, 65535)][int]$DbLyonPort = 0,
     [ValidateRange(1, 60)][int]$TimeoutSeconds = 10,
     [switch]$Json
 )
@@ -40,6 +40,25 @@ function Test-LoopbackTcpPort {
 }
 
 $errors = [System.Collections.Generic.List[string]]::new()
+$dbPortRecordPath = $null
+if ($DbLyonPort -eq 0 -and -not [string]::IsNullOrWhiteSpace($ProjectFile)) {
+    $projectRoot = Split-Path -Parent ([System.IO.Path]::GetFullPath($ProjectFile))
+    $dbPortRecordPath = Join-Path $projectRoot 'Saved/UE_MCP_Bridge/port.json'
+    if (Test-Path -LiteralPath $dbPortRecordPath -PathType Leaf) {
+        try {
+            $DbLyonPort = [int]((Get-Content -Raw -LiteralPath $dbPortRecordPath | ConvertFrom-Json).port)
+        }
+        catch {
+            $errors.Add("db-lyon port discovery failed: $($_.Exception.Message)")
+        }
+    }
+    else {
+        $errors.Add("db-lyon port discovery record is missing: $dbPortRecordPath")
+    }
+}
+if ($DbLyonPort -eq 0) {
+    $errors.Add('db-lyon port was not supplied and could not be discovered from the run project.')
+}
 $epic = $null
 try {
     $epic = (& (Join-Path $repoRoot 'scripts/Test-UnrealMcp.ps1') -Url $EpicUrl -EvidencePath $epicEvidencePath -TimeoutSeconds $TimeoutSeconds -Json) | ConvertFrom-Json
@@ -62,8 +81,8 @@ catch {
     $errors.Add("SoftUEBridge probe failed: $($_.Exception.Message)")
 }
 
-$dbAvailable = Test-LoopbackTcpPort -Port $DbLyonPort
-if (-not $dbAvailable) { $errors.Add("db-lyon bridge is not listening on 127.0.0.1:$DbLyonPort.") }
+$dbAvailable = $DbLyonPort -gt 0 -and (Test-LoopbackTcpPort -Port $DbLyonPort)
+if ($DbLyonPort -gt 0 -and -not $dbAvailable) { $errors.Add("db-lyon bridge is not listening on 127.0.0.1:$DbLyonPort.") }
 
 $umgServers = @()
 $umgDiscoveryRoot = Join-Path $env:LOCALAPPDATA 'UmgMcp/instances'
@@ -93,7 +112,7 @@ $evidence = [ordered]@{
     success = $errors.Count -eq 0
     endpoints = [ordered]@{
         epic_mcp = [ordered]@{ available = $null -ne $epic -and $epic.success; url = $EpicUrl.AbsoluteUri; tool_count = if ($null -ne $epic) { $epic.tool_count } else { 0 }; toolset_count = if ($null -ne $epic) { $epic.toolset_count } else { 0 } }
-        db_lyon_bridge = [ordered]@{ available = $dbAvailable; host = '127.0.0.1'; port = $DbLyonPort }
+        db_lyon_bridge = [ordered]@{ available = $dbAvailable; host = '127.0.0.1'; port = $DbLyonPort; discovery_record = $dbPortRecordPath }
         soft_ue_bridge = [ordered]@{ available = $softAvailable; url = $SoftUrl.AbsoluteUri }
         umg_mcp = [ordered]@{ available = $umgServers.Count -eq 1; servers = @($umgServers | ForEach-Object { [ordered]@{ host = $_.host; port = $_.port; project = $_.project; process_id = $_.process_id } }) }
     }

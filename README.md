@@ -169,9 +169,16 @@ pwsh -NoProfile -File ./scripts/New-BenchmarkRun.ps1 `
 
 Every run gets an independent project, exact `prompt.md`, evidence directory, and frozen `run-manifest.json`.
 
+Install the project plugins already admitted by the UE 5.8 Canary into the fresh run:
+
+```powershell
+pwsh -NoProfile -File ./scripts/Install-EpicOpenEcosystem.ps1 `
+  -RunRoot ".local/runs/$runId"
+```
+
 ### 4. Capture MCP inventory and verify the run
 
-Install the exact public components from the frozen lock into the isolated run project, start Epic MCP on `127.0.0.1:8000`, db-lyon's bridge on `127.0.0.1:64033`, SoftUEBridge on `127.0.0.1:8080`, and confirm the dynamically discovered UmgMcp endpoint. Then run:
+Start Epic MCP on `127.0.0.1:8000` and SoftUEBridge on `127.0.0.1:8080`. The validator discovers db-lyon's per-project loopback port from `Saved/UE_MCP_Bridge/port.json` and the UmgMcp endpoint from its live instance record. Then run:
 
 ```powershell
 pwsh -NoProfile -File ./scripts/Test-EpicOpenEcosystem.ps1 `

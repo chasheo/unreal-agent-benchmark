@@ -81,7 +81,7 @@ if ($ConfigurationId -eq 'epic-open-ecosystem' -and [string]::IsNullOrWhiteSpace
     throw 'SkillCommit is required for epic-open-ecosystem runs.'
 }
 if ($ConfigurationId -eq 'seele-agent-system' -and [string]::IsNullOrWhiteSpace($SystemVersion)) {
-    throw 'SystemVersion is required for seele-agent-system runs.'
+    $SystemVersion = 'current'
 }
 
 $projectDestination = Join-Path $Destination 'project'

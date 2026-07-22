@@ -100,7 +100,7 @@
   ],
   "endpoints": {
     "epic_mcp": "http://127.0.0.1:8000/mcp",
-    "db_lyon_bridge": "tcp://127.0.0.1:64033",
+    "db_lyon_bridge": "dynamic-loopback-discovery via Saved/UE_MCP_Bridge/port.json",
     "soft_ue_bridge": "http://127.0.0.1:8080",
     "umg_mcp": "dynamic-loopback-discovery"
   },

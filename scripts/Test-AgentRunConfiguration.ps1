@@ -81,6 +81,17 @@ if ($null -ne $manifest) {
         foreach ($requiredPlugin in $requiredProjectPlugins) {
             if ($enabledProjectPlugins -notcontains $requiredPlugin) { Add-ConfigurationError "Required open-ecosystem plugin is not enabled: $requiredPlugin" }
         }
+        $requiredLocalPlugins = @(
+            $ecosystemLock.components |
+                Where-Object { -not [string]::IsNullOrWhiteSpace($_.plugin) } |
+                Select-Object -ExpandProperty plugin -Unique
+        )
+        foreach ($requiredPlugin in $requiredLocalPlugins) {
+            $pluginDescriptor = Join-Path $projectRoot "Plugins/$requiredPlugin/$requiredPlugin.uplugin"
+            if (-not (Test-Path -LiteralPath $pluginDescriptor -PathType Leaf)) {
+                Add-ConfigurationError "Required open-ecosystem plugin files are missing: $requiredPlugin"
+            }
+        }
         $actualOverlayNames = if (Test-Path -LiteralPath $skillRoot -PathType Container) {
             @(Get-ChildItem -LiteralPath $skillRoot -Directory | Select-Object -ExpandProperty Name | Sort-Object)
         }

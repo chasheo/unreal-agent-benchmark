@@ -169,9 +169,16 @@ pwsh -NoProfile -File ./scripts/New-BenchmarkRun.ps1 `
 
 每次运行都拥有独立工程、精确的 `prompt.md`、证据目录和固定的 `run-manifest.json`。
 
+把已经通过 UE 5.8 Canary 验收的项目插件安装到新运行工程：
+
+```powershell
+pwsh -NoProfile -File ./scripts/Install-EpicOpenEcosystem.ps1 `
+  -RunRoot ".local/runs/$runId"
+```
+
 ### 4. 记录 MCP 清单并验证运行配置
 
-把冻结清单中的公开组件按固定版本安装到隔离运行工程，启动 `127.0.0.1:8000` 的 Epic MCP、`127.0.0.1:64033` 的 db-lyon bridge、`127.0.0.1:8080` 的 SoftUEBridge，并确认 UmgMcp 动态端点可发现，然后执行：
+启动 `127.0.0.1:8000` 的 Epic MCP 和 `127.0.0.1:8080` 的 SoftUEBridge。验证脚本会从 `Saved/UE_MCP_Bridge/port.json` 发现 db-lyon 的工程专属回环端口，并从存活实例记录中发现 UmgMcp 端点，然后执行：
 
 ```powershell
 pwsh -NoProfile -File ./scripts/Test-EpicOpenEcosystem.ps1 `

@@ -467,6 +467,30 @@ try {
         foreach ($requiredPlugin in @($ecosystemLock.project_plugins)) {
             Assert-Equal @($publicRunDescriptor.Plugins | Where-Object { $_.Name -eq $requiredPlugin -and $_.Enabled -eq $true }).Count 1 "Public run enables $requiredPlugin exactly once"
         }
+        $canarySource = Join-Path (Split-Path -Parent $bootstrapDestination) 'canary-source'
+        New-Item -ItemType Directory -Path $canarySource -Force | Out-Null
+        '{}' | Set-Content -LiteralPath (Join-Path $canarySource 'Canary.uproject') -Encoding utf8NoBOM
+        $localPluginNames = @(
+            $ecosystemLock.components |
+                Where-Object { -not [string]::IsNullOrWhiteSpace($_.plugin) } |
+                Select-Object -ExpandProperty plugin -Unique
+        )
+        foreach ($pluginName in $localPluginNames) {
+            $pluginRoot = Join-Path $canarySource "Plugins/$pluginName"
+            New-Item -ItemType Directory -Path (Join-Path $pluginRoot 'Source') -Force | Out-Null
+            '{}' | Set-Content -LiteralPath (Join-Path $pluginRoot "$pluginName.uplugin") -Encoding utf8NoBOM
+            'fixture source' | Set-Content -LiteralPath (Join-Path $pluginRoot 'Source/Fixture.txt') -Encoding utf8NoBOM
+        }
+        $ecosystemInstaller = Join-Path $repoRoot 'scripts/Install-EpicOpenEcosystem.ps1'
+        $installReport = (& $ecosystemInstaller -RunRoot $runRoot -SourceProject $canarySource -Json) | ConvertFrom-Json
+        Assert-Equal @($installReport.plugins).Count $localPluginNames.Count 'Open ecosystem installer copies every admitted project plugin'
+        foreach ($pluginName in $localPluginNames) {
+            Assert-True (Test-Path -LiteralPath (Join-Path $runRoot "project/Plugins/$pluginName/$pluginName.uplugin") -PathType Leaf) "Open ecosystem installer copies $pluginName files"
+        }
+        Assert-True (Test-Path -LiteralPath (Join-Path $runRoot 'evidence/ecosystem-install.json') -PathType Leaf) 'Open ecosystem installer records local installation evidence'
+        Assert-Throws {
+            & $ecosystemInstaller -RunRoot $runRoot -SourceProject $canarySource -Json
+        } 'Open ecosystem installer refuses to overwrite an installed run plugin'
 
         $privateRunId = 'seele-agent-system-test-r01'
         $privateRunRoot = Join-Path (Split-Path -Parent $bootstrapDestination) "runs/$privateRunId"
@@ -477,13 +501,12 @@ try {
             -AgentHarness 'seele-agent' `
             -Model 'test/model' `
             -Reasoning 'high' `
-            -SystemVersion 'approved-opaque-v1' `
             -BaselineProject $bootstrapDestination `
             -Destination $privateRunRoot `
             -Json) | ConvertFrom-Json
         $privateManifest = Get-Content -Raw -LiteralPath $privateRun.manifest | ConvertFrom-Json
         Assert-Equal $privateManifest.evidence_policy 'sanitised-private-system' 'Private runs freeze the sanitised evidence policy'
-        Assert-Equal $privateManifest.system_version 'approved-opaque-v1' 'Private runs record only the opaque system version'
+        Assert-Equal $privateManifest.system_version 'current' 'Private runs default to the current available system without extra setup'
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $privateRunRoot 'project/.agents/skills') -PathType Container)) 'Private runs copy no company Skill files'
         Assert-Equal $runManifest.prompt_sha256 $privateManifest.prompt_sha256 'Prompt hash matches between public and private runs'
         $runConfigurationScript = Join-Path $repoRoot 'scripts/Test-AgentRunConfiguration.ps1'
