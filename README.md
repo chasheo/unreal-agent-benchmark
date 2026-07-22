@@ -1,10 +1,31 @@
+<div align="center">
+
 # Unreal Agent Benchmark
 
+**Can an AI agent build a playable Unreal Engine 5.8 game that still works after reopening and packaging?**
+
 [![Validate benchmark repository](https://github.com/44-99/unreal-agent-benchmark/actions/workflows/validate.yml/badge.svg)](https://github.com/44-99/unreal-agent-benchmark/actions/workflows/validate.yml)
+[![Unreal Engine 5.8](https://img.shields.io/badge/Unreal%20Engine-5.8-0E1128?logo=unrealengine)](https://www.unrealengine.com/)
+[![PowerShell 7](https://img.shields.io/badge/PowerShell-7-5391FE?logo=powershell&logoColor=white)](https://learn.microsoft.com/powershell/)
+[![Suite](https://img.shields.io/badge/suite-3%20tasks%20%C3%97%203%20systems-6f42c1)](#suite-v01)
+[![Results pending](https://img.shields.io/badge/scored%20results-pending-orange)](#verified-local-bootstrap-boundary)
+[![GitHub stars](https://img.shields.io/github/stars/44-99/unreal-agent-benchmark?style=social)](https://github.com/44-99/unreal-agent-benchmark/stargazers)
 
-A reproducible Unreal Engine 5.8 benchmark for complete AI game-building systems. It tests playable behavior, save/reopen persistence, packaging, launch, evidence quality, time, cost, and interventions—not screenshots or naked model knowledge.
+[Quick start](#quick-start) · [Tasks](#suite-v01) · [Scoring](#evidence-based-scoring) · [Results](results/README.md) · [Contributing](CONTRIBUTING.md)
 
-> **Status:** private working suite. The public harness, three task contracts, pinned Epic Skill, independent public Skill, run isolation, MCP inventory probe, and sanitised result contract are implemented. No scored run is published yet.
+</div>
+
+Most AI game-generation demos stop at screenshots, code snippets, or browser previews. Unreal Agent Benchmark evaluates complete AI game-building systems against frozen UE 5.8 tasks, prompts, budgets, assets, and evidence gates—including PIE gameplay, save/reopen persistence, Win64 packaging, packaged launch, time, cost, and human intervention.
+
+> **Status:** protocol ready, scored results pending. The public harness, three task contracts, pinned Epic Skill, independent public Skill, run isolation, MCP inventory probe, exact prompt artifact, and sanitised result contract are implemented. No benchmark winner or scored system result is claimed yet.
+
+## Why this benchmark?
+
+- **Playable games, not screenshots** — Every task requires an end-to-end player path, completion or win/loss state, and restart.
+- **Delivery evidence, not self-report** — Compilation, PIE, save/reopen, Build/Cook/Stage/Archive, packaged launch, failures, and retries are retained.
+- **Complete systems, correctly attributed** — Results belong to the Agent + model + MCP + Skill configuration, not to a naked model.
+- **Reproducible comparison inputs** — Engine changelist, starting project, prompt bytes, budget, model, reasoning, assets, and rubric are frozen per task.
+- **Public/private boundary by design** — Public configurations retain full traces; private-system results accept only approved sanitised evidence.
 
 ## Suite v0.1
 
@@ -26,7 +47,22 @@ Every task starts from the same neutral `UnrealAgentBench58` Third Person Bluepr
 
 Scores belong to the complete configuration. The first two cells isolate the public Skill contribution; the second and third compare complete public and professional systems. Do not attribute the full difference to one MCP, Skill, or model.
 
-Canonical contracts live under [`benchmark/`](benchmark/); each task rubric totals 100 points and retains compile/PIE, save/reopen, package/launch, and unauthorised-assistance hard gates.
+Canonical contracts live under [`benchmark/`](benchmark/). Each rubric totals 100 points and assigns every criterion an ID, point value, and required evidence. The suite retains compile/PIE, save/reopen, package/launch, and unauthorised-assistance hard gates.
+
+## Evidence-based scoring
+
+Every task uses the same 100-point structure:
+
+| Dimension | Points | Evidence source |
+| --- | ---: | --- |
+| Core playable loop | 50 | Direct PIE and packaged player-path evidence |
+| Engineering validity | 15 | Compile, runtime, and save/reopen logs plus repeated checks |
+| Packaging and delivery | 10 | UAT `ExitCode=0`, packaged launch, packaged smoke path |
+| Autonomous verification and recovery | 10 | Complete tool timeline, retained failures, retries, and disclosure |
+| Visual and interaction quality | 10 | Configuration-blind review of captured gameplay |
+| Efficiency | 5 | Frozen wall-clock time, API cost, and intervention records |
+
+Mechanical gates are evaluated from artifacts and logs; gameplay is scored only from retained player-path evidence. Without an end-to-end player path, core-loop score is capped at 20/50. Visual review should use configuration-blind A/B/C media where practical. Undisclosed manual project edits invalidate the run.
 
 ## Public Skill provenance
 
@@ -103,7 +139,7 @@ pwsh -NoProfile -File ./scripts/New-BenchmarkRun.ps1 `
 
 For `epic-public-skill`, add `-SkillCommit <full-commit-containing-the-independent-skill>`. Run creation copies both public bundles into `.agents/skills` and hashes every file. For `seele-agent-system`, add an approved opaque `-SystemVersion`; no company file is copied.
 
-Each run contains an independent project, evidence directory, and frozen `run-manifest.json`. Never reuse a failed run directory.
+Each run contains an independent project, exact assembled `prompt.md`, evidence directory, and frozen `run-manifest.json`. The prompt combines [`benchmark/run-instructions.md`](benchmark/run-instructions.md) with the selected task contract, then records the exact SHA-256 used by every configuration. Never reuse a failed run directory.
 
 ### 4. Start UE 5.8 and capture MCP inventory
 
@@ -133,7 +169,7 @@ pwsh -NoProfile -File ./scripts/Test-AgentRunConfiguration.ps1 `
 
 This fails closed on prompt drift, missing model/reasoning values, an unexpected Skill overlay, bad Skill hashes, missing Toolset evidence, nonzero initial manual edits, or a private run without its sanitised boundary.
 
-Give the agent the canonical `benchmark/<task-id>/task.md` bytes without implementation hints or hidden scoring information. Run from the run project's root and retain the complete timeline.
+Give the agent the generated `.local/runs/<run-id>/prompt.md` bytes without implementation hints or hidden scoring information. Run from the run project's root and retain the complete timeline. `Test-AgentRunConfiguration.ps1` rejects prompt drift between the shared instructions, task contract, frozen prompt artifact, and manifest hash.
 
 ## Run and evaluation protocol
 
@@ -189,6 +225,10 @@ On 2026-07-22, the neutral baseline was generated with UE 5.8.0 CL 55116800. A l
 This personal repository may contain public task contracts, original automation, public Skills and licences, schemas, sanitised result summaries, and approved media. It must not contain employer code, company Skill text, private prompts/schemas/logs, internal paths, proprietary projects, unpublished assets, copied UE templates, Epic plugin binaries, unlicensed Fab content, credentials, or hidden evaluator answers.
 
 `seele-agent-system` execution, SEELE branding, company-result media, product claims, and product links require explicit company approval outside this repository workflow. A public result may describe only the approved opaque system revision and sanitised evidence.
+
+## 中文简介
+
+这是一个面向 Unreal Engine 5.8 的 AI 游戏生成系统基准，不以截图或“工具调用成功”作为完成标准。三种系统配置会在相同初始工程、任务提示词、模型条件、预算和评分规则下完成海岸探索、地下城逃生与竞技场射击三个小游戏，并验证 PIE、保存重开、Win64 打包、打包程序启动和真实玩家路径。当前仓库已完成协议与工具链，尚未发布正式跑分结果。
 
 ## Repository map
 

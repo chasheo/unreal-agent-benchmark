@@ -294,7 +294,7 @@ $forbiddenPublicSkillPatterns = @(
 - [x] Write one concise `references/acceptance.md` containing only evergreen complete-game gates: controlled player, readable objective, interaction/feedback, progression, victory/failure/restart, no undisclosed manual edits, persistence, packaging, launch, and evidence retention.
 - [x] Add a positive assertion that the Skill references Epic's dynamic `list_toolsets`/`describe_toolset`/`call_tool` contract and a negative assertion that it contains no task-specific asset path, coordinate, enemy count, answer snippet, or company term.
 - [x] Run the public Skill policy test and script suite; expect all checks to pass.
-- [ ] Freeze the independent Skill with a repository commit only after explicit maintainer approval; use that exact commit for every `epic-public-skill` run.
+- [x] Freeze the independent Skill in repository commit `c27de15`; use that exact commit for every `epic-public-skill` run unless the Skill itself changes.
 
 ### Task 11: Make run creation task-aware and configuration-aware
 

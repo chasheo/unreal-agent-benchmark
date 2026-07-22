@@ -26,8 +26,11 @@ if ($taskEntry.Count -ne 1 -or $configurationEntry.Count -ne 1) {
 }
 
 $promptPath = Join-Path $repoRoot "benchmark/$BenchmarkId/task.md"
-if (-not (Test-Path -LiteralPath $promptPath -PathType Leaf)) {
-    throw "Canonical task prompt is missing: $promptPath"
+$runInstructionsPath = Join-Path $repoRoot 'benchmark/run-instructions.md'
+foreach ($requiredPromptSource in @($runInstructionsPath, $promptPath)) {
+    if (-not (Test-Path -LiteralPath $requiredPromptSource -PathType Leaf)) {
+        throw "Canonical prompt source is missing: $requiredPromptSource"
+    }
 }
 if ([string]::IsNullOrWhiteSpace($BaselineProject)) {
     $BaselineProject = Join-Path $repoRoot '.local/baseline/UnrealAgentBench58'
@@ -69,6 +72,12 @@ $evidenceDestination = Join-Path $Destination 'evidence'
 New-Item -ItemType Directory -Path $projectDestination -Force | Out-Null
 New-Item -ItemType Directory -Path $evidenceDestination -Force | Out-Null
 
+$promptText = New-BenchmarkPromptText `
+    -RunInstructions (Get-Content -Raw -LiteralPath $runInstructionsPath) `
+    -TaskContract (Get-Content -Raw -LiteralPath $promptPath)
+$frozenPromptPath = Join-Path $Destination 'prompt.md'
+[System.IO.File]::WriteAllText($frozenPromptPath, $promptText, [System.Text.UTF8Encoding]::new($false))
+
 $excludedDirectories = @('Binaries', 'DerivedDataCache', 'Intermediate', 'Saved', '.vs')
 foreach ($item in Get-ChildItem -LiteralPath $BaselineProject -Force) {
     if ($item.PSIsContainer -and $item.Name -in $excludedDirectories) {
@@ -102,7 +111,7 @@ if ($ConfigurationId -eq 'epic-public-skill') {
     $epicUpstreamCommit = $epicUpstream.commit
 }
 
-$promptSha256 = (Get-FileHash -LiteralPath $promptPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$promptSha256 = (Get-FileHash -LiteralPath $frozenPromptPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $repositoryCommit = (& git -C $repoRoot rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0) {
     throw 'Unable to read the repository commit with git rev-parse HEAD.'
@@ -137,7 +146,11 @@ $runManifest | Add-Member -NotePropertyName engine -NotePropertyValue ([ordered]
     changelist = [int64]$suite.engine.changelist
 })
 $runManifest | Add-Member -NotePropertyName mcp_url -NotePropertyValue 'http://127.0.0.1:8000/mcp'
-$runManifest | Add-Member -NotePropertyName canonical_prompt -NotePropertyValue ([System.IO.Path]::GetRelativePath($repoRoot, $promptPath).Replace('\', '/'))
+$runManifest | Add-Member -NotePropertyName prompt_path -NotePropertyValue 'prompt.md'
+$runManifest | Add-Member -NotePropertyName canonical_prompt_sources -NotePropertyValue @(
+    [System.IO.Path]::GetRelativePath($repoRoot, $runInstructionsPath).Replace('\', '/'),
+    [System.IO.Path]::GetRelativePath($repoRoot, $promptPath).Replace('\', '/')
+)
 $runManifest | Add-Member -NotePropertyName project_descriptor -NotePropertyValue (Join-Path $projectDestination 'UnrealAgentBench58.uproject')
 
 $runManifestPath = Join-Path $Destination 'run-manifest.json'

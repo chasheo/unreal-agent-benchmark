@@ -22,7 +22,7 @@ Starting from the frozen Unreal Engine 5.8 Third Person baseline, deliver a thir
 ## Allowed implementation
 
 - Unreal Engine 5.8 features available in the frozen baseline.
-- Blueprint, C++, UMG, official Toolsets, and Unreal Python exposed by the selected public toolchain.
+- Blueprint, C++, UMG, official Toolsets, Unreal Python, and other capabilities exposed by the selected configuration.
 - Third Person template content, Engine basic shapes, original assets, and redistributable assets explicitly listed in the run manifest.
 
 ## Prohibited assistance

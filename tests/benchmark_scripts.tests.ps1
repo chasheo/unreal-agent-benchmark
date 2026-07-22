@@ -65,6 +65,29 @@ Assert-Equal @($suite.configurations).Count 3 'The suite freezes three system co
 Assert-Equal (($suite.tasks.id | Sort-Object) -join ',') 'arena-bot-v0.1,coastal-village-explorer-v0.1,dungeon-escape-v0.1' 'Task IDs are frozen'
 Assert-Equal (($suite.configurations.id | Sort-Object) -join ',') 'epic-prompt-baseline,epic-public-skill,seele-agent-system' 'Configuration IDs are frozen'
 
+$runInstructionsPath = Join-Path $repoRoot 'benchmark/run-instructions.md'
+Assert-True (Test-Path -LiteralPath $runInstructionsPath -PathType Leaf) 'Shared run instructions exist'
+$runInstructions = Get-Content -Raw -LiteralPath $runInstructionsPath
+foreach ($requiredInstruction in @('current project', 'manual', 'time or cost limit', 'save/reopen', 'Win64', 'failed')) {
+    Assert-True $runInstructions.Contains($requiredInstruction, [System.StringComparison]::OrdinalIgnoreCase) "Shared run instructions cover $requiredInstruction"
+}
+
+foreach ($taskId in @('coastal-village-explorer-v0.1', 'dungeon-escape-v0.1', 'arena-bot-v0.1')) {
+    $taskPath = Join-Path $repoRoot "benchmark/$taskId/task.md"
+    $rubricPath = Join-Path $repoRoot "benchmark/$taskId/rubric.json"
+    $rubric = Get-Content -Raw -LiteralPath $rubricPath | ConvertFrom-Json
+    foreach ($dimension in @($rubric.dimensions)) {
+        Assert-True (@($dimension.criteria).Count -gt 0) "$taskId/$($dimension.id) has observable criteria"
+        Assert-True (@($dimension.criteria | Where-Object { $_.id -and $_.evidence -and [double]$_.points -gt 0 }).Count -eq @($dimension.criteria).Count) "$taskId/$($dimension.id) criteria freeze IDs, points, and evidence"
+        Assert-Equal (($dimension.criteria | Measure-Object -Property points -Sum).Sum) $dimension.points "$taskId/$($dimension.id) criterion points total the dimension"
+    }
+    Assert-True ($null -ne $rubric.score_caps.core_loop_not_proven) "$taskId freezes a core-loop evidence cap"
+}
+
+$arenaTask = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'benchmark/arena-bot-v0.1/task.md')
+Assert-True (-not $arenaTask.Contains('selected public toolchain', [System.StringComparison]::OrdinalIgnoreCase)) 'Arena task does not privilege the public configuration in its wording'
+Assert-True $arenaTask.Contains('selected configuration', [System.StringComparison]::OrdinalIgnoreCase) 'Arena task uses configuration-neutral capability wording'
+
 $epicSkillRoot = Join-Path $repoRoot 'skills/epic-unreal-mcp'
 $epicUpstreamPath = Join-Path $epicSkillRoot 'upstream.json'
 Assert-True (Test-Path -LiteralPath $epicUpstreamPath -PathType Leaf) 'Epic public Skill provenance exists'
@@ -279,12 +302,19 @@ try {
         Assert-True (Test-Path -LiteralPath $run.project -PathType Leaf) 'Run creation copies the project descriptor'
         Assert-True (Test-Path -LiteralPath $run.manifest -PathType Leaf) 'Run creation writes a manifest'
         Assert-True (Test-Path -LiteralPath $run.evidence -PathType Container) 'Run creation prepares an evidence directory'
+        $frozenPromptPath = Join-Path $runRoot 'prompt.md'
+        Assert-True (Test-Path -LiteralPath $frozenPromptPath -PathType Leaf) 'Run creation writes the exact assembled prompt'
+        $frozenPrompt = Get-Content -Raw -LiteralPath $frozenPromptPath
+        Assert-True $frozenPrompt.Contains('# Benchmark run instructions', [System.StringComparison]::Ordinal) 'Assembled prompt begins with shared instructions'
+        Assert-True $frozenPrompt.Contains('# ArenaBot v0.1 Task Contract', [System.StringComparison]::Ordinal) 'Assembled prompt contains the selected task contract'
         $runManifest = Get-Content -Raw -LiteralPath $run.manifest | ConvertFrom-Json
         Assert-Equal $runManifest.run_id $runId 'Run manifest records the run ID'
         Assert-Equal $runManifest.configuration_id 'epic-prompt-baseline' 'Run manifest records the configuration'
         Assert-Equal $runManifest.wall_clock_minutes 120 'Run manifest uses the frozen wall-clock budget'
         Assert-Equal $runManifest.max_api_cost_usd 30 'Run manifest uses the frozen cost budget'
         Assert-True ($runManifest.prompt_sha256 -match '^[a-f0-9]{64}$') 'Run manifest hashes the canonical task prompt'
+        Assert-Equal $runManifest.prompt_sha256 (Get-FileHash -LiteralPath $frozenPromptPath -Algorithm SHA256).Hash.ToLowerInvariant() 'Run manifest hashes the exact assembled prompt artifact'
+        Assert-Equal $runManifest.prompt_path 'prompt.md' 'Run manifest records the frozen prompt artifact'
         Assert-Equal $runManifest.benchmark_id 'arena-bot-v0.1' 'Run creation records the selected task'
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $runRoot 'project/.agents/skills') -PathType Container)) 'Prompt-only runs contain no project Skill overlay'
 

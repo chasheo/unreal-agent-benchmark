@@ -33,13 +33,24 @@ if ($null -ne $manifest) {
     if ($task.Count -ne 1) { Add-ConfigurationError "Unknown benchmark_id: $($manifest.benchmark_id)" }
     if ($configuration.Count -ne 1) { Add-ConfigurationError "Unknown configuration_id: $($manifest.configuration_id)" }
 
-    $canonicalPrompt = Join-Path $repoRoot "benchmark/$($manifest.benchmark_id)/task.md"
-    if (-not (Test-Path -LiteralPath $canonicalPrompt -PathType Leaf)) {
-        Add-ConfigurationError "Canonical prompt is missing: $canonicalPrompt"
+    $runInstructions = Join-Path $repoRoot 'benchmark/run-instructions.md'
+    $taskContract = Join-Path $repoRoot "benchmark/$($manifest.benchmark_id)/task.md"
+    $frozenPrompt = Join-Path $RunRoot 'prompt.md'
+    if (-not (Test-Path -LiteralPath $runInstructions -PathType Leaf) -or -not (Test-Path -LiteralPath $taskContract -PathType Leaf)) {
+        Add-ConfigurationError 'One or more canonical prompt sources are missing.'
+    }
+    elseif (-not (Test-Path -LiteralPath $frozenPrompt -PathType Leaf)) {
+        Add-ConfigurationError "Frozen prompt artifact is missing: $frozenPrompt"
     }
     else {
-        $promptHash = (Get-FileHash -LiteralPath $canonicalPrompt -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ($promptHash -ne $manifest.prompt_sha256) { Add-ConfigurationError 'Canonical prompt hash does not match the run manifest.' }
+        $expectedPrompt = New-BenchmarkPromptText `
+            -RunInstructions (Get-Content -Raw -LiteralPath $runInstructions) `
+            -TaskContract (Get-Content -Raw -LiteralPath $taskContract)
+        $actualPrompt = [System.IO.File]::ReadAllText($frozenPrompt)
+        if ($actualPrompt -ne $expectedPrompt) { Add-ConfigurationError 'Frozen prompt bytes differ from the canonical prompt sources.' }
+        $promptHash = (Get-FileHash -LiteralPath $frozenPrompt -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($promptHash -ne $manifest.prompt_sha256) { Add-ConfigurationError 'Frozen prompt hash does not match the run manifest.' }
+        if ($manifest.prompt_path -ne 'prompt.md') { Add-ConfigurationError 'Run manifest does not identify the frozen prompt artifact.' }
     }
     if ([string]::IsNullOrWhiteSpace($manifest.model)) { Add-ConfigurationError 'Model must be frozen in the run manifest.' }
     if ([string]::IsNullOrWhiteSpace($manifest.reasoning)) { Add-ConfigurationError 'Reasoning mode must be frozen in the run manifest.' }

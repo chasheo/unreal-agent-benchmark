@@ -216,6 +216,21 @@ function Get-McpToolsetNames {
     return $names
 }
 
+function New-BenchmarkPromptText {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$RunInstructions,
+        [Parameter(Mandatory)][string]$TaskContract
+    )
+
+    $instructions = $RunInstructions.Replace("`r`n", "`n").Trim()
+    $task = $TaskContract.Replace("`r`n", "`n").Trim()
+    if ([string]::IsNullOrWhiteSpace($instructions) -or [string]::IsNullOrWhiteSpace($task)) {
+        throw 'Benchmark prompt sources must not be empty.'
+    }
+    return "$instructions`n`n---`n`n$task`n"
+}
+
 Export-ModuleMember -Function @(
     'Get-BenchmarkPluginReferences',
     'New-BenchmarkProjectDescriptor',
@@ -224,5 +239,6 @@ Export-ModuleMember -Function @(
     'Find-ExecutableFile',
     'New-BenchmarkRunManifest',
     'ConvertFrom-McpResponseBody',
-    'Get-McpToolsetNames'
+    'Get-McpToolsetNames',
+    'New-BenchmarkPromptText'
 )
