@@ -1,0 +1,436 @@
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = 'Stop'
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$modulePath = Join-Path $repoRoot 'scripts/Benchmark.Common.psm1'
+
+Import-Module $modulePath -Force
+
+$script:assertionCount = 0
+
+function Assert-True {
+    param([bool]$Condition, [string]$Message)
+    $script:assertionCount++
+    if (-not $Condition) {
+        throw "Assertion failed: $Message"
+    }
+}
+
+function Assert-Equal {
+    param($Actual, $Expected, [string]$Message)
+    $script:assertionCount++
+    if ($Actual -ne $Expected) {
+        throw "Assertion failed: $Message. Expected '$Expected', got '$Actual'."
+    }
+}
+
+function Assert-Throws {
+    param([scriptblock]$Action, [string]$Message, [string]$ErrorPattern)
+    $script:assertionCount++
+    try {
+        & $Action
+    }
+    catch {
+        if (-not [string]::IsNullOrWhiteSpace($ErrorPattern) -and $_.Exception.Message -notlike $ErrorPattern) {
+            throw "Assertion failed: $Message. Exception '$($_.Exception.Message)' did not match '$ErrorPattern'."
+        }
+        return
+    }
+    throw "Assertion failed: $Message. Expected an exception."
+}
+
+function Write-FixtureMcpEvidence {
+    param([Parameter(Mandatory)][string]$RunRoot)
+    $evidencePath = Join-Path $RunRoot 'evidence/mcp.json'
+    [ordered]@{
+        schema_version = 1
+        url = 'http://127.0.0.1:8000/mcp'
+        success = $true
+        tools = @(
+            [ordered]@{ name = 'list_toolsets'; description = 'list' },
+            [ordered]@{ name = 'describe_toolset'; description = 'describe' },
+            [ordered]@{ name = 'call_tool'; description = 'call' }
+        )
+        toolsets = @('ActorToolset', 'BlueprintToolset')
+    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $evidencePath -Encoding utf8NoBOM
+    return $evidencePath
+}
+
+$suitePath = Join-Path $repoRoot 'benchmark/suite-v0.1.json'
+Assert-True (Test-Path -LiteralPath $suitePath -PathType Leaf) 'The suite manifest exists'
+$suite = Get-Content -Raw -LiteralPath $suitePath | ConvertFrom-Json
+Assert-Equal @($suite.tasks).Count 3 'The suite freezes three tasks'
+Assert-Equal @($suite.configurations).Count 3 'The suite freezes three system configurations'
+Assert-Equal (($suite.tasks.id | Sort-Object) -join ',') 'arena-bot-v0.1,coastal-village-explorer-v0.1,dungeon-escape-v0.1' 'Task IDs are frozen'
+Assert-Equal (($suite.configurations.id | Sort-Object) -join ',') 'epic-prompt-baseline,epic-public-skill,seele-agent-system' 'Configuration IDs are frozen'
+
+$epicSkillRoot = Join-Path $repoRoot 'skills/epic-unreal-mcp'
+$epicUpstreamPath = Join-Path $epicSkillRoot 'upstream.json'
+Assert-True (Test-Path -LiteralPath $epicUpstreamPath -PathType Leaf) 'Epic public Skill provenance exists'
+$epicUpstream = Get-Content -Raw -LiteralPath $epicUpstreamPath | ConvertFrom-Json
+Assert-Equal $epicUpstream.repository 'EpicGames/unreal-engine-skills-for-claude-code-plugin' 'Epic Skill repository is pinned'
+Assert-Equal $epicUpstream.commit '766fb42370d9e251f7524fffb12cfdbc5b11a426' 'Epic Skill commit is pinned'
+Assert-Equal $epicUpstream.source_path 'skills/unreal-mcp' 'Epic Skill source path is pinned'
+Assert-Equal $epicUpstream.license 'MIT' 'Epic Skill license is recorded'
+Assert-True (@($epicUpstream.files).Count -eq 4) 'Epic provenance hashes every vendored file'
+Assert-True (@($epicUpstream.files | Where-Object { $_.sha256 -notmatch '^[a-f0-9]{64}$' }).Count -eq 0) 'Every vendored file has a SHA-256 hash'
+
+Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot 'skills/epic-ue58-game-builder/SKILL.md') -PathType Leaf) 'Independent public game-builder Skill exists'
+Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot 'skills/epic-ue58-game-builder/references/acceptance.md') -PathType Leaf) 'Independent acceptance reference exists'
+
+Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot 'schemas/run-result.schema.json') -PathType Leaf) 'Run result schema exists'
+Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot 'scripts/Test-RunResult.ps1') -PathType Leaf) 'Run result validator exists'
+
+$pluginReferences = @(Get-BenchmarkPluginReferences)
+Assert-Equal $pluginReferences.Count 2 'The public baseline freezes MCP plus AllToolsets'
+Assert-True ($pluginReferences.Name -contains 'ModelContextProtocol') 'MCP is enabled'
+Assert-True ($pluginReferences.Name -contains 'AllToolsets') 'Epic AllToolsets is enabled'
+Assert-Equal @($pluginReferences | Where-Object Name -eq 'ModelContextProtocol')[0].TargetAllowList[0] 'Editor' 'MCP is restricted to Editor targets'
+Assert-Equal @($pluginReferences | Where-Object Name -eq 'AllToolsets')[0].TargetAllowList[0] 'Editor' 'AllToolsets is restricted to Editor targets'
+
+$descriptor = New-BenchmarkProjectDescriptor -BaseDescriptor ([pscustomobject]@{
+    FileVersion = 3
+    EngineAssociation = ''
+    Category = ''
+    Description = ''
+    Plugins = @([pscustomobject]@{ Name = 'ModelingToolsEditorMode'; Enabled = $true })
+})
+Assert-Equal $descriptor.EngineAssociation '5.8' 'The descriptor targets UE 5.8'
+Assert-True ($descriptor.Plugins.Name -contains 'ModelingToolsEditorMode') 'Template plugins are preserved'
+Assert-True ($descriptor.Plugins.Name -contains 'ModelContextProtocol') 'MCP is enabled'
+Assert-Equal (@($descriptor.Plugins | Where-Object Name -eq 'ModelContextProtocol')).Count 1 'Plugins are de-duplicated'
+
+$fakeRepoRoot = Join-Path ([System.IO.Path]::GetTempPath()) 'unreal-agent-benchmark-tests'
+$safePath = Join-Path $fakeRepoRoot '.local/baseline/UnrealAgentBench58'
+Assert-True (Test-BenchmarkLocalPath -RepositoryRoot $fakeRepoRoot -Path $safePath) 'A child of .local is safe'
+Assert-Throws { Assert-BenchmarkLocalPath -RepositoryRoot $fakeRepoRoot -Path (Join-Path $fakeRepoRoot 'outside') } 'A path outside .local is rejected'
+Assert-Throws { Assert-BenchmarkLocalPath -RepositoryRoot $fakeRepoRoot -Path $fakeRepoRoot } 'The repository root is rejected'
+
+$executableFixture = Join-Path ([System.IO.Path]::GetTempPath()) ("benchmark-executable-" + [guid]::NewGuid().ToString('N'))
+try {
+    $nestedExecutableRoot = Join-Path $executableFixture 'package/tools/bin'
+    New-Item -ItemType Directory -Path $nestedExecutableRoot -Force | Out-Null
+    $expectedExecutable = Join-Path $nestedExecutableRoot 'sample-tool.exe'
+    New-Item -ItemType File -Path $expectedExecutable | Out-Null
+    $foundExecutable = Find-ExecutableFile -Roots @($executableFixture) -Names @('sample-tool.exe')
+    Assert-Equal $foundExecutable ([System.IO.Path]::GetFullPath($expectedExecutable)) 'Executable discovery searches controlled fallback roots'
+    Assert-Equal (Find-ExecutableFile -Roots @($executableFixture) -Names @('missing.exe')) $null 'Missing fallback executables return null'
+}
+finally {
+    if (Test-Path -LiteralPath $executableFixture) {
+        Remove-Item -LiteralPath $executableFixture -Recurse -Force
+    }
+}
+
+$manifest = New-BenchmarkRunManifest `
+    -BenchmarkId 'arena-bot-v0.1' `
+    -RunId 'epic-prompt-baseline-gpt-test-r01' `
+    -ConfigurationId 'epic-prompt-baseline' `
+    -AgentHarness 'opencode' `
+    -Model 'test/model' `
+    -Reasoning 'high' `
+    -PromptSha256 ('a' * 64) `
+    -RepositoryCommit ('b' * 40) `
+    -WallClockMinutes 120 `
+    -MaxApiCostUsd 30
+Assert-Equal $manifest.benchmark_id 'arena-bot-v0.1' 'The run manifest freezes the benchmark ID'
+Assert-Equal $manifest.reasoning 'high' 'The run manifest freezes the reasoning mode'
+Assert-Equal $manifest.manual_project_edits 0 'Manual edits start at zero'
+Assert-Equal $manifest.infrastructure_interventions 0 'Infrastructure interventions start at zero'
+Assert-Throws {
+    New-BenchmarkRunManifest -BenchmarkId 'arena-bot-v0.1' -RunId 'bad id' -ConfigurationId 'epic-prompt-baseline' -AgentHarness 'x' -Model 'y' -Reasoning 'high' -PromptSha256 ('a' * 64) -RepositoryCommit ('b' * 40) -WallClockMinutes 120 -MaxApiCostUsd 30
+} 'Run IDs with spaces are rejected'
+Assert-Throws {
+    New-BenchmarkRunManifest -BenchmarkId 'arena-bot-v0.1' -RunId 'private-test-r01' -ConfigurationId 'seele-agent-system' -AgentHarness 'seele-agent' -Model 'test/model' -Reasoning 'high' -PromptSha256 ('a' * 64) -RepositoryCommit ('b' * 40) -WallClockMinutes 120 -MaxApiCostUsd 30
+} 'Private-system manifests require an opaque system version' '*SystemVersion*'
+
+$sse = "event: message`ndata: {`"jsonrpc`":`"2.0`",`"id`":1,`"result`":{`"tools`":[]}}`n`n"
+$parsed = ConvertFrom-McpResponseBody -Body $sse
+Assert-Equal $parsed.jsonrpc '2.0' 'SSE MCP responses are parsed'
+Assert-Equal @($parsed.result.tools).Count 0 'Empty tool lists remain valid'
+$toolsetResult = [pscustomobject]@{
+    result = [pscustomobject]@{
+        isError = $false
+        content = @([pscustomobject]@{ type = 'text'; text = "- Example.BetaToolset: second`n- Data access for reading and writing properties`n- FindNiagaraScripts: description bullet`n- Example.AlphaToolset: first`n" })
+    }
+}
+$toolsetNames = @(Get-McpToolsetNames -ToolCallResult $toolsetResult)
+Assert-Equal ($toolsetNames -join ',') 'Example.AlphaToolset,Example.BetaToolset' 'Toolset catalog names are parsed and sorted'
+Assert-Throws {
+    Get-McpToolsetNames -ToolCallResult ([pscustomobject]@{ result = [pscustomobject]@{ isError = $true; content = @([pscustomobject]@{ type = 'text'; text = 'failed' }) } })
+} 'MCP tool errors are rejected' '*failed*'
+Assert-Throws {
+    Get-McpToolsetNames -ToolCallResult ([pscustomobject]@{ result = [pscustomobject]@{ isError = $false; content = @() } })
+} 'Malformed empty toolset catalogs are rejected' '*catalog*'
+$mcpProbeScript = Join-Path $repoRoot 'scripts/Test-UnrealMcp.ps1'
+Assert-Throws {
+    & $mcpProbeScript -Url 'http://127.0.0.1:1/mcp' -EvidencePath (Join-Path $repoRoot 'unsafe-mcp-evidence.json') -Json
+} 'MCP evidence outside .local is rejected before any request' '*.local*'
+
+$fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("ue58-benchmark-fixture-" + [guid]::NewGuid().ToString('N'))
+try {
+    $requiredDirectories = @(
+        'Engine/Binaries/Win64',
+        'Engine/Build',
+        'Templates/TP_ThirdPersonBP',
+        'Templates/TP_ThirdPersonBP/Config',
+        'Templates/TP_ThirdPersonBP/Content',
+        'Templates/TemplateResources/High/LevelPrototyping/Content',
+        'Templates/TemplateResources/High/Characters/Content',
+        'Templates/TemplateResources/High/Input/Content',
+        'Engine/Plugins/Experimental/ModelContextProtocol',
+        'Engine/Plugins/Experimental/Toolsets/EditorToolset',
+        'Engine/Plugins/Experimental/Toolsets/AIModuleToolset',
+        'Engine/Plugins/Experimental/Toolsets/AutomationTestToolset',
+        'Engine/Plugins/Experimental/Toolsets/LiveCodingToolset',
+        'Engine/Plugins/Experimental/Toolsets/UMGToolSet',
+        'Engine/Plugins/Experimental/Toolsets/AllToolsets'
+    )
+    foreach ($relativeDirectory in $requiredDirectories) {
+        New-Item -ItemType Directory -Path (Join-Path $fixtureRoot $relativeDirectory) -Force | Out-Null
+    }
+    New-Item -ItemType File -Path (Join-Path $fixtureRoot 'Engine/Binaries/Win64/UnrealEditor.exe') | Out-Null
+    @{
+        MajorVersion = 5
+        MinorVersion = 8
+        PatchVersion = 0
+        Changelist = 55116800
+    } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $fixtureRoot 'Engine/Build/Build.version') -Encoding utf8
+    @{
+        FileVersion = 3
+        EngineAssociation = ''
+        Category = ''
+        Description = ''
+        Plugins = @(@{ Name = 'ModelingToolsEditorMode'; Enabled = $true })
+    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $fixtureRoot 'Templates/TP_ThirdPersonBP/TP_ThirdPersonBP.uproject') -Encoding utf8
+    "[URL]`nGameName=TP_ThirdPersonBP`n" | Set-Content -LiteralPath (Join-Path $fixtureRoot 'Templates/TP_ThirdPersonBP/Config/DefaultEngine.ini') -Encoding utf8
+    "[/Script/EngineSettings.GeneralProjectSettings]`nProjectID=(A=1,B=2,C=3,D=4)`nProjectName=Third Person BP Game Template`n" | Set-Content -LiteralPath (Join-Path $fixtureRoot 'Templates/TP_ThirdPersonBP/Config/DefaultGame.ini') -Encoding utf8
+    "[/Script/UnrealEd.EditorPerProjectUserSettings]`nbDisplayUIExtensionPoints=False`n" | Set-Content -LiteralPath (Join-Path $fixtureRoot 'Templates/TP_ThirdPersonBP/Config/DefaultEditorPerProjectUserSettings.ini') -Encoding utf8
+    'fixture content' | Set-Content -LiteralPath (Join-Path $fixtureRoot 'Templates/TP_ThirdPersonBP/Content/Fixture.txt') -Encoding utf8
+    'level content' | Set-Content -LiteralPath (Join-Path $fixtureRoot 'Templates/TemplateResources/High/LevelPrototyping/Content/FixtureLevel.txt') -Encoding utf8
+    'character content' | Set-Content -LiteralPath (Join-Path $fixtureRoot 'Templates/TemplateResources/High/Characters/Content/FixtureCharacter.txt') -Encoding utf8
+    'input content' | Set-Content -LiteralPath (Join-Path $fixtureRoot 'Templates/TemplateResources/High/Input/Content/FixtureInput.txt') -Encoding utf8
+    foreach ($pluginName in @('ModelContextProtocol', 'EditorToolset', 'AIModuleToolset', 'AutomationTestToolset', 'LiveCodingToolset', 'UMGToolSet', 'AllToolsets')) {
+        $pluginRoot = if ($pluginName -eq 'ModelContextProtocol') {
+            Join-Path $fixtureRoot 'Engine/Plugins/Experimental/ModelContextProtocol'
+        }
+        else {
+            Join-Path $fixtureRoot "Engine/Plugins/Experimental/Toolsets/$pluginName"
+        }
+        @{ FileVersion = 3; FriendlyName = $pluginName } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $pluginRoot "$pluginName.uplugin") -Encoding utf8
+    }
+
+    $environmentScript = Join-Path $repoRoot 'scripts/Test-BenchmarkEnvironment.ps1'
+    $environmentJson = & $environmentScript -EngineRoot $fixtureRoot -Json
+    $environment = $environmentJson | ConvertFrom-Json
+    Assert-True $environment.required_checks_pass 'The fixture satisfies all required environment checks'
+    Assert-Equal $environment.engine.version '5.8.0' 'Environment output reports UE 5.8.0'
+    Assert-Equal $environment.engine.changelist 55116800 'Environment output reports the frozen changelist'
+    Assert-Equal @($environment.required_plugins | Where-Object present -eq $false).Count 0 'All frozen plugins are detected'
+    Assert-True ($null -ne $environment.optional_tools.git) 'Optional tool output includes Git'
+    Assert-True ($null -ne $environment.agents.opencode) 'Agent output includes OpenCode discovery'
+    Assert-True ($null -ne $environment.agents.kimi) 'Agent output includes Kimi discovery'
+
+    $bootstrapDestination = Join-Path $repoRoot ('.local/tests/' + [guid]::NewGuid().ToString('N') + '/UnrealAgentBench58')
+    try {
+        $bootstrapScript = Join-Path $repoRoot 'scripts/New-BenchmarkProject.ps1'
+        $bootstrapJson = & $bootstrapScript -EngineRoot $fixtureRoot -Destination $bootstrapDestination -Json
+        $bootstrap = $bootstrapJson | ConvertFrom-Json
+        Assert-True $bootstrap.created 'Bootstrap reports a created project'
+        Assert-True (Test-Path -LiteralPath (Join-Path $bootstrapDestination 'UnrealAgentBench58.uproject') -PathType Leaf) 'Bootstrap renames the project descriptor'
+        Assert-True (Test-Path -LiteralPath (Join-Path $bootstrapDestination 'Content/Fixture.txt') -PathType Leaf) 'Bootstrap copies template content'
+        Assert-True (Test-Path -LiteralPath (Join-Path $bootstrapDestination 'Content/LevelPrototyping/FixtureLevel.txt') -PathType Leaf) 'Bootstrap mounts LevelPrototyping shared content'
+        Assert-True (Test-Path -LiteralPath (Join-Path $bootstrapDestination 'Content/Characters/FixtureCharacter.txt') -PathType Leaf) 'Bootstrap mounts Characters shared content'
+        Assert-True (Test-Path -LiteralPath (Join-Path $bootstrapDestination 'Content/Input/FixtureInput.txt') -PathType Leaf) 'Bootstrap mounts Input shared content'
+        $bootstrappedDescriptor = Get-Content -Raw -LiteralPath (Join-Path $bootstrapDestination 'UnrealAgentBench58.uproject') | ConvertFrom-Json
+        Assert-Equal $bootstrappedDescriptor.EngineAssociation '5.8' 'Bootstrapped descriptor targets UE 5.8'
+        Assert-Equal @($bootstrappedDescriptor.Plugins | Where-Object Name -eq 'ModelContextProtocol').Count 1 'Bootstrapped descriptor enables MCP once'
+        Assert-Equal @($bootstrappedDescriptor.Plugins | Where-Object Name -eq 'AllToolsets').Count 1 'Bootstrap enables AllToolsets once'
+        $mcpSettings = Get-Content -Raw -LiteralPath (Join-Path $bootstrapDestination 'Config/DefaultEditorPerProjectUserSettings.ini')
+        Assert-True $mcpSettings.Contains('ServerUrlPath=/mcp') 'Bootstrap freezes the MCP URL path'
+        Assert-True $mcpSettings.Contains('ServerPortNumber=8000') 'Bootstrap freezes the MCP port'
+        Assert-True $mcpSettings.Contains('bEnableToolSearch=True') 'Bootstrap enables MCP tool search'
+        $bootstrappedGameConfig = Get-Content -Raw -LiteralPath (Join-Path $bootstrapDestination 'Config/DefaultGame.ini')
+        Assert-True $bootstrappedGameConfig.Contains('PrimaryAssetType="GameFeatureData"') 'Bootstrap configures the GameFeatureData asset type required by AllToolsets'
+        Assert-True $bootstrappedGameConfig.Contains('CookRule=AlwaysCook') "GameFeatureData uses Epic's required AlwaysCook rule"
+        Assert-True (Test-Path -LiteralPath $bootstrap.manifest -PathType Leaf) 'Bootstrap writes a baseline manifest'
+        Assert-Equal (Split-Path -Parent $bootstrap.manifest) $bootstrapDestination 'Each baseline keeps its own manifest'
+        $baselineManifest = Get-Content -Raw -LiteralPath $bootstrap.manifest | ConvertFrom-Json
+        Assert-Equal @($baselineManifest.shared_content_packs).Count 3 'Baseline manifest freezes three shared content packs'
+        Assert-Equal @($baselineManifest.shared_content_packs | Where-Object { $_.aggregate_sha256 -match '^[a-f0-9]{64}$' }).Count 3 'Shared content pack hashes are recorded'
+        Assert-Throws { & $bootstrapScript -EngineRoot $fixtureRoot -Destination $bootstrapDestination -Json } 'Bootstrap refuses to overwrite an existing destination'
+
+        $runId = 'epic-prompt-baseline-test-r01'
+        $runRoot = Join-Path (Split-Path -Parent $bootstrapDestination) "runs/$runId"
+        $newRunScript = Join-Path $repoRoot 'scripts/New-BenchmarkRun.ps1'
+        $runJson = & $newRunScript `
+            -BenchmarkId 'arena-bot-v0.1' `
+            -RunId $runId `
+            -ConfigurationId 'epic-prompt-baseline' `
+            -AgentHarness 'opencode' `
+            -Model 'test/model' `
+            -Reasoning 'high' `
+            -BaselineProject $bootstrapDestination `
+            -Destination $runRoot `
+            -Json
+        $run = $runJson | ConvertFrom-Json
+        Assert-True $run.created 'Run creation reports success'
+        Assert-True (Test-Path -LiteralPath $run.project -PathType Leaf) 'Run creation copies the project descriptor'
+        Assert-True (Test-Path -LiteralPath $run.manifest -PathType Leaf) 'Run creation writes a manifest'
+        Assert-True (Test-Path -LiteralPath $run.evidence -PathType Container) 'Run creation prepares an evidence directory'
+        $runManifest = Get-Content -Raw -LiteralPath $run.manifest | ConvertFrom-Json
+        Assert-Equal $runManifest.run_id $runId 'Run manifest records the run ID'
+        Assert-Equal $runManifest.configuration_id 'epic-prompt-baseline' 'Run manifest records the configuration'
+        Assert-Equal $runManifest.wall_clock_minutes 120 'Run manifest uses the frozen wall-clock budget'
+        Assert-Equal $runManifest.max_api_cost_usd 30 'Run manifest uses the frozen cost budget'
+        Assert-True ($runManifest.prompt_sha256 -match '^[a-f0-9]{64}$') 'Run manifest hashes the canonical task prompt'
+        Assert-Equal $runManifest.benchmark_id 'arena-bot-v0.1' 'Run creation records the selected task'
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $runRoot 'project/.agents/skills') -PathType Container)) 'Prompt-only runs contain no project Skill overlay'
+
+        $publicRunId = 'epic-public-skill-test-r01'
+        $publicRunRoot = Join-Path (Split-Path -Parent $bootstrapDestination) "runs/$publicRunId"
+        $publicRun = (& $newRunScript `
+            -BenchmarkId 'arena-bot-v0.1' `
+            -RunId $publicRunId `
+            -ConfigurationId 'epic-public-skill' `
+            -AgentHarness 'codex' `
+            -Model 'test/model' `
+            -Reasoning 'high' `
+            -SkillCommit ('c' * 40) `
+            -BaselineProject $bootstrapDestination `
+            -Destination $publicRunRoot `
+            -Json) | ConvertFrom-Json
+        $publicManifest = Get-Content -Raw -LiteralPath $publicRun.manifest | ConvertFrom-Json
+        Assert-True (Test-Path -LiteralPath (Join-Path $publicRunRoot 'project/.agents/skills/epic-unreal-mcp/SKILL.md') -PathType Leaf) 'Public runs copy the pinned Epic Skill'
+        Assert-True (Test-Path -LiteralPath (Join-Path $publicRunRoot 'project/.agents/skills/epic-ue58-game-builder/SKILL.md') -PathType Leaf) 'Public runs copy the independent game-builder Skill'
+        Assert-True (@($publicManifest.skill_files).Count -ge 6) 'Public runs record every copied Skill file hash'
+        Assert-Equal $publicManifest.epic_upstream_commit '766fb42370d9e251f7524fffb12cfdbc5b11a426' 'Public runs record the Epic upstream commit'
+
+        $privateRunId = 'seele-agent-system-test-r01'
+        $privateRunRoot = Join-Path (Split-Path -Parent $bootstrapDestination) "runs/$privateRunId"
+        $privateRun = (& $newRunScript `
+            -BenchmarkId 'arena-bot-v0.1' `
+            -RunId $privateRunId `
+            -ConfigurationId 'seele-agent-system' `
+            -AgentHarness 'seele-agent' `
+            -Model 'test/model' `
+            -Reasoning 'high' `
+            -SystemVersion 'approved-opaque-v1' `
+            -BaselineProject $bootstrapDestination `
+            -Destination $privateRunRoot `
+            -Json) | ConvertFrom-Json
+        $privateManifest = Get-Content -Raw -LiteralPath $privateRun.manifest | ConvertFrom-Json
+        Assert-Equal $privateManifest.evidence_policy 'sanitised-private-system' 'Private runs freeze the sanitised evidence policy'
+        Assert-Equal $privateManifest.system_version 'approved-opaque-v1' 'Private runs record only the opaque system version'
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $privateRunRoot 'project/.agents/skills') -PathType Container)) 'Private runs copy no company Skill files'
+        Assert-Equal $runManifest.prompt_sha256 $publicManifest.prompt_sha256 'Prompt hash matches between prompt-only and public-Skill runs'
+        Assert-Equal $runManifest.prompt_sha256 $privateManifest.prompt_sha256 'Prompt hash matches between public and private runs'
+        $runConfigurationScript = Join-Path $repoRoot 'scripts/Test-AgentRunConfiguration.ps1'
+        Assert-True (Test-Path -LiteralPath $runConfigurationScript -PathType Leaf) 'Run configuration validator exists'
+        foreach ($fixtureRunRoot in @($runRoot, $publicRunRoot, $privateRunRoot)) {
+            Write-FixtureMcpEvidence -RunRoot $fixtureRunRoot | Out-Null
+            $configurationReport = (& $runConfigurationScript -RunRoot $fixtureRunRoot -Json) | ConvertFrom-Json
+            Assert-True $configurationReport.passed "Run configuration passes for $($configurationReport.configuration_id)"
+        }
+
+        $resultValidator = Join-Path $repoRoot 'scripts/Test-RunResult.ps1'
+        $resultFixtureRoot = Join-Path (Split-Path -Parent $bootstrapDestination) 'result-fixtures'
+        $publicResultRoot = Join-Path $resultFixtureRoot 'public'
+        $privateResultRoot = Join-Path $resultFixtureRoot 'private'
+        foreach ($resultRoot in @($publicResultRoot, $privateResultRoot)) {
+            New-Item -ItemType Directory -Path (Join-Path $resultRoot 'evidence') -Force | Out-Null
+            'sanitised fixture evidence' | Set-Content -LiteralPath (Join-Path $resultRoot 'evidence/summary.txt') -Encoding utf8NoBOM
+        }
+        $scoreFixture = [ordered]@{
+            core_loop = 40
+            engineering_validity = 12
+            packaging_delivery = 8
+            autonomous_verification_recovery = 8
+            visual_interaction_quality = 8
+            efficiency = 4
+            total = 80
+        }
+        $gateFixture = [ordered]@{
+            compile_or_pie_failure = 'pass'
+            save_reopen_failure = 'pass'
+            package_launch_failure = 'pass'
+            unauthorized_assistance = 'pass'
+        }
+        $metricsFixture = [ordered]@{
+            elapsed_seconds = 1200
+            api_cost_usd = 2.5
+            infrastructure_interventions = 0
+            manual_project_edits = 0
+            package_result = 'pass'
+        }
+        $publicResult = [ordered]@{
+            schema_version = 1
+            suite_id = 'unreal-agent-bench-v0.1'
+            benchmark_id = 'arena-bot-v0.1'
+            run_id = 'epic-public-skill-test-r01'
+            configuration_id = 'epic-public-skill'
+            status = 'completed'
+            evidence_policy = 'full-public'
+            score = $scoreFixture
+            hard_gates = $gateFixture
+            metrics = $metricsFixture
+            provenance = [ordered]@{
+                prompt_sha256 = ('a' * 64)
+                repository_commit = ('b' * 40)
+                model = 'test/model'
+                reasoning = 'high'
+                skill_commit = ('c' * 40)
+                epic_upstream_commit = '766fb42370d9e251f7524fffb12cfdbc5b11a426'
+            }
+            evidence = @([ordered]@{ type = 'trace'; path = 'evidence/summary.txt' })
+        }
+        $publicResultPath = Join-Path $publicResultRoot 'result.json'
+        $publicResult | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $publicResultPath -Encoding utf8NoBOM
+        $null = & pwsh -NoProfile -File $resultValidator -Path $publicResultPath -Json 2>&1
+        Assert-Equal $LASTEXITCODE 0 'Valid public result passes validation'
+
+        $privateResult = ($publicResult | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable)
+        $privateResult.run_id = 'seele-agent-system-test-r01'
+        $privateResult.configuration_id = 'seele-agent-system'
+        $privateResult.evidence_policy = 'sanitised-private-system'
+        $privateResult.provenance.Remove('skill_commit')
+        $privateResult.provenance.Remove('epic_upstream_commit')
+        $privateResult.provenance.system_version = 'approved-opaque-v1'
+        $privateResult.evidence[0].type = 'log'
+        $privateResultPath = Join-Path $privateResultRoot 'result.json'
+        $privateResult | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $privateResultPath -Encoding utf8NoBOM
+        $null = & pwsh -NoProfile -File $resultValidator -Path $privateResultPath -Json 2>&1
+        Assert-Equal $LASTEXITCODE 0 'Valid sanitised private result passes validation'
+
+        $invalidScore = ($publicResult | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable)
+        $invalidScore.score.total = 79
+        $invalidScorePath = Join-Path $publicResultRoot 'invalid-score.json'
+        $invalidScore | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $invalidScorePath -Encoding utf8NoBOM
+        $null = & pwsh -NoProfile -File $resultValidator -Path $invalidScorePath -Json 2>&1
+        Assert-True ($LASTEXITCODE -ne 0) 'A mismatched score total is rejected'
+
+        $leakedPath = ($publicResult | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable)
+        $leakedPath.evidence[0].path = 'C:\\private\\raw.log'
+        $leakedPathPath = Join-Path $publicResultRoot 'leaked-path.json'
+        $leakedPath | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $leakedPathPath -Encoding utf8NoBOM
+        $null = & pwsh -NoProfile -File $resultValidator -Path $leakedPathPath -Json 2>&1
+        Assert-True ($LASTEXITCODE -ne 0) 'An absolute private evidence path is rejected'
+        Assert-Throws {
+            & $newRunScript -BenchmarkId 'arena-bot-v0.1' -RunId $runId -ConfigurationId 'epic-prompt-baseline' -AgentHarness 'opencode' -Model 'test/model' -Reasoning 'high' -BaselineProject $bootstrapDestination -Destination $runRoot -Json
+        } 'Run creation refuses to overwrite an existing run'
+    }
+    finally {
+        $bootstrapTestRoot = Split-Path -Parent $bootstrapDestination
+        if (Test-Path -LiteralPath $bootstrapTestRoot) {
+            Remove-Item -LiteralPath $bootstrapTestRoot -Recurse -Force
+        }
+    }
+}
+finally {
+    if (Test-Path -LiteralPath $fixtureRoot) {
+        Remove-Item -LiteralPath $fixtureRoot -Recurse -Force
+    }
+}
+
+Write-Output "Benchmark script tests passed: $script:assertionCount assertions."

@@ -3,44 +3,46 @@ param()
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$benchmarkRoot = Join-Path $repoRoot 'benchmark/arena-bot-v0.1'
+$suitePath = Join-Path $repoRoot 'benchmark/suite-v0.1.json'
+$readmePath = Join-Path $repoRoot 'README.md'
+$testPath = Join-Path $repoRoot 'tests/benchmark_scripts.tests.ps1'
+$publicSkillTestPath = Join-Path $repoRoot 'scripts/Test-PublicSkills.ps1'
+$resultTestPath = Join-Path $repoRoot 'scripts/Test-RunResult.ps1'
 
-$baselinePath = Join-Path $benchmarkRoot 'baseline.json'
-$rubricPath = Join-Path $benchmarkRoot 'rubric.json'
-$taskPath = Join-Path $benchmarkRoot 'task.md'
-
-foreach ($requiredPath in @($baselinePath, $rubricPath, $taskPath)) {
+$requiredFiles = @(
+    $suitePath,
+    $readmePath,
+    $testPath,
+    $publicSkillTestPath,
+    $resultTestPath,
+    (Join-Path $repoRoot 'schemas/run-result.schema.json'),
+    (Join-Path $repoRoot 'scripts/Benchmark.Common.psm1'),
+    (Join-Path $repoRoot 'scripts/Test-BenchmarkEnvironment.ps1'),
+    (Join-Path $repoRoot 'scripts/New-BenchmarkProject.ps1'),
+    (Join-Path $repoRoot 'scripts/New-BenchmarkRun.ps1'),
+    (Join-Path $repoRoot 'scripts/Test-UnrealMcp.ps1'),
+    (Join-Path $repoRoot 'scripts/Test-AgentRunConfiguration.ps1'),
+    (Join-Path $repoRoot 'skills/epic-unreal-mcp/upstream.json'),
+    (Join-Path $repoRoot 'skills/epic-ue58-game-builder/SKILL.md'),
+    (Join-Path $repoRoot 'results/README.md')
+)
+foreach ($requiredPath in $requiredFiles) {
     if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
         throw "Required file is missing: $requiredPath"
     }
 }
 
-$baseline = Get-Content -Raw -LiteralPath $baselinePath | ConvertFrom-Json
-$rubric = Get-Content -Raw -LiteralPath $rubricPath | ConvertFrom-Json
-
-if ($baseline.benchmark_id -ne 'arena-bot-v0.1') {
-    throw 'baseline.json has an unexpected benchmark_id.'
+$suite = Get-Content -Raw -LiteralPath $suitePath | ConvertFrom-Json
+if ($suite.engine.version -ne '5.8.0' -or [int64]$suite.engine.changelist -ne 55116800) {
+    throw 'The suite must freeze UE 5.8.0 CL 55116800.'
 }
-
-if ($baseline.engine.version -ne '5.8.0') {
-    throw 'baseline.json must freeze Unreal Engine 5.8.0.'
+if (@($suite.tasks).Count -ne 3 -or @($suite.configurations).Count -ne 3 -or $suite.runs_per_task_configuration -ne 1) {
+    throw 'The initial suite must contain three tasks, three configurations, and one run per cell.'
 }
-
-if ($baseline.open_configurations.Count -ne 2) {
-    throw 'baseline.json must contain exactly two initial open configurations.'
-}
-
-$configurationIds = @($baseline.open_configurations | ForEach-Object { $_.id })
-foreach ($requiredId in @('epic-prompt-baseline', 'epic-public-skill')) {
-    if ($requiredId -notin $configurationIds) {
-        throw "Missing open configuration: $requiredId"
-    }
-}
-
-$pointSum = ($rubric.dimensions | Measure-Object -Property points -Sum).Sum
-if ($rubric.total_points -ne 100 -or $pointSum -ne 100) {
-    throw "Rubric points must total 100; declared=$($rubric.total_points), dimensions=$pointSum."
-}
+$expectedTasks = @('arena-bot-v0.1', 'coastal-village-explorer-v0.1', 'dungeon-escape-v0.1')
+$expectedConfigurations = @('epic-prompt-baseline', 'epic-public-skill', 'seele-agent-system')
+if ((@($suite.tasks.id | Sort-Object) -join ',') -ne ($expectedTasks -join ',')) { throw 'Suite task IDs drifted.' }
+if ((@($suite.configurations.id | Sort-Object) -join ',') -ne ($expectedConfigurations -join ',')) { throw 'Suite configuration IDs drifted.' }
 
 $requiredDimensions = @(
     'core_loop',
@@ -50,20 +52,53 @@ $requiredDimensions = @(
     'visual_interaction_quality',
     'efficiency'
 )
-$dimensionIds = @($rubric.dimensions | ForEach-Object { $_.id })
-foreach ($requiredDimension in $requiredDimensions) {
-    if ($requiredDimension -notin $dimensionIds) {
-        throw "Missing rubric dimension: $requiredDimension"
+foreach ($taskId in $expectedTasks) {
+    $taskRoot = Join-Path $repoRoot "benchmark/$taskId"
+    $taskPath = Join-Path $taskRoot 'task.md'
+    $rubricPath = Join-Path $taskRoot 'rubric.json'
+    foreach ($path in @($taskPath, $rubricPath)) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Task contract file is missing: $path" }
+    }
+    $rubric = Get-Content -Raw -LiteralPath $rubricPath | ConvertFrom-Json
+    $pointSum = ($rubric.dimensions | Measure-Object -Property points -Sum).Sum
+    if ($rubric.benchmark_id -ne $taskId -or $rubric.total_points -ne 100 -or $pointSum -ne 100) {
+        throw "Rubric must identify $taskId and total 100 points."
+    }
+    if ((@($rubric.dimensions.id) -join ',') -ne ($requiredDimensions -join ',')) {
+        throw "Rubric dimensions drifted for $taskId."
+    }
+    if (@($rubric.hard_gates).Count -ne 4) { throw "Rubric must retain four hard gates for $taskId." }
+}
+
+$readme = Get-Content -Raw -LiteralPath $readmePath
+$requiredReadmeTokens = @(
+    'coastal-village-explorer-v0.1',
+    'dungeon-escape-v0.1',
+    'arena-bot-v0.1',
+    'epic-prompt-baseline',
+    'epic-public-skill',
+    'seele-agent-system',
+    'EpicGames/unreal-engine-skills-for-claude-code-plugin',
+    '766fb42370d9e251f7524fffb12cfdbc5b11a426',
+    'AllToolsets',
+    'Test-PublicSkills.ps1',
+    'Test-AgentRunConfiguration.ps1',
+    'Test-RunResult.ps1',
+    '-BenchmarkId'
+)
+foreach ($token in $requiredReadmeTokens) {
+    if (-not $readme.Contains($token, [System.StringComparison]::Ordinal)) {
+        throw "README.md does not document required suite token: $token"
     }
 }
 
 $textFiles = Get-ChildItem -LiteralPath $repoRoot -Recurse -File |
     Where-Object {
         $_.FullName -notmatch '[\\/]\.git[\\/]' -and
+        $_.FullName -notmatch '[\\/]\.local[\\/]' -and
         $_.FullName -ne $PSCommandPath -and
         $_.Extension -in @('.md', '.json', '.ps1', '.yml', '.yaml')
     }
-
 $forbiddenPatterns = @(
     'C:\SeeleAI\',
     'MCPUnrealProject/Plugins/UnrealMCP/Source',
@@ -71,7 +106,6 @@ $forbiddenPatterns = @(
     '.claude/skills/unreal-',
     '.claude\skills\unreal-'
 )
-
 foreach ($file in $textFiles) {
     $content = Get-Content -Raw -LiteralPath $file.FullName
     foreach ($pattern in $forbiddenPatterns) {
@@ -81,7 +115,20 @@ foreach ($file in $textFiles) {
     }
 }
 
+& $publicSkillTestPath
+if (-not $?) { throw 'Public Skill validation failed.' }
+
+& $testPath
+if (-not $?) { throw 'Benchmark script tests failed.' }
+
+$committedResults = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'results') -Recurse -File -Filter 'result.json')
+foreach ($resultFile in $committedResults) {
+    & $resultTestPath -Path $resultFile.FullName
+    if (-not $?) { throw "Run result validation failed: $($resultFile.FullName)" }
+}
+
 Write-Output 'Repository validation passed.'
-Write-Output "Benchmark: $($baseline.benchmark_id)"
-Write-Output "Rubric points: $pointSum"
-Write-Output "Open configurations: $($configurationIds -join ', ')"
+Write-Output "Suite: $($suite.suite_id)"
+Write-Output "Tasks: $(@($suite.tasks.id) -join ', ')"
+Write-Output "Configurations: $(@($suite.configurations.id) -join ', ')"
+Write-Output "Runs per cell: $($suite.runs_per_task_configuration)"

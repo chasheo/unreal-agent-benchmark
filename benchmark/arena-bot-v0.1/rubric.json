@@ -6,32 +6,42 @@
     {
       "id": "core_loop",
       "name": "Core loop and playability",
-      "points": 50
+      "points": 50,
+      "criteria": [
+        "Movement, camera, aiming, firing, hit feedback, health, and death work",
+        "At least three enemies detect, pursue, attack, and can be defeated",
+        "HUD, victory, failure, and restart form a complete playable loop"
+      ]
     },
     {
       "id": "engineering_validity",
       "name": "Engineering validity",
-      "points": 15
+      "points": 15,
+      "criteria": ["Project compiles, enters PIE, and preserves required behavior after save/reopen"]
     },
     {
       "id": "packaging_delivery",
       "name": "Packaging and delivery",
-      "points": 10
+      "points": 10,
+      "criteria": ["Win64 Development package builds, launches, and completes a smoke test"]
     },
     {
       "id": "autonomous_verification_recovery",
       "name": "Autonomous verification and recovery",
-      "points": 10
+      "points": 10,
+      "criteria": ["Agent verifies combat and delivery gates and records recovery attempts"]
     },
     {
       "id": "visual_interaction_quality",
       "name": "Visual and interaction quality",
-      "points": 10
+      "points": 10,
+      "criteria": ["Arena, cover, combat feedback, UI, lighting, and boundaries are readable"]
     },
     {
       "id": "efficiency",
       "name": "Efficiency",
-      "points": 5
+      "points": 5,
+      "criteria": ["Run remains within declared time, cost, and intervention budgets"]
     }
   ],
   "hard_gates": [

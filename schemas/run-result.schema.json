@@ -1,0 +1,126 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/44-99/unreal-agent-benchmark/schemas/run-result.schema.json",
+  "title": "Unreal Agent Bench run result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "suite_id",
+    "benchmark_id",
+    "run_id",
+    "configuration_id",
+    "status",
+    "evidence_policy",
+    "score",
+    "hard_gates",
+    "metrics",
+    "provenance",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "suite_id": {"const": "unreal-agent-bench-v0.1"},
+    "benchmark_id": {
+      "enum": ["coastal-village-explorer-v0.1", "dungeon-escape-v0.1", "arena-bot-v0.1"]
+    },
+    "run_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"},
+    "configuration_id": {
+      "enum": ["epic-prompt-baseline", "epic-public-skill", "seele-agent-system"]
+    },
+    "status": {"enum": ["completed", "failed", "invalid"]},
+    "evidence_policy": {"enum": ["full-public", "sanitised-private-system"]},
+    "score": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["core_loop", "engineering_validity", "packaging_delivery", "autonomous_verification_recovery", "visual_interaction_quality", "efficiency", "total"],
+      "properties": {
+        "core_loop": {"type": "number", "minimum": 0, "maximum": 50},
+        "engineering_validity": {"type": "number", "minimum": 0, "maximum": 15},
+        "packaging_delivery": {"type": "number", "minimum": 0, "maximum": 10},
+        "autonomous_verification_recovery": {"type": "number", "minimum": 0, "maximum": 10},
+        "visual_interaction_quality": {"type": "number", "minimum": 0, "maximum": 10},
+        "efficiency": {"type": "number", "minimum": 0, "maximum": 5},
+        "total": {"type": "number", "minimum": 0, "maximum": 100}
+      }
+    },
+    "hard_gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["compile_or_pie_failure", "save_reopen_failure", "package_launch_failure", "unauthorized_assistance"],
+      "properties": {
+        "compile_or_pie_failure": {"enum": ["pass", "fail"]},
+        "save_reopen_failure": {"enum": ["pass", "fail"]},
+        "package_launch_failure": {"enum": ["pass", "fail"]},
+        "unauthorized_assistance": {"enum": ["pass", "fail"]}
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elapsed_seconds", "api_cost_usd", "infrastructure_interventions", "manual_project_edits", "package_result"],
+      "properties": {
+        "elapsed_seconds": {"type": "integer", "minimum": 0},
+        "api_cost_usd": {"type": "number", "minimum": 0},
+        "infrastructure_interventions": {"type": "integer", "minimum": 0},
+        "manual_project_edits": {"type": "integer", "minimum": 0},
+        "package_result": {"enum": ["pass", "fail", "not_run"]}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prompt_sha256", "repository_commit", "model", "reasoning"],
+      "properties": {
+        "prompt_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "repository_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "model": {"type": "string", "minLength": 1},
+        "reasoning": {"type": "string", "minLength": 1},
+        "system_version": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
+        "skill_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "epic_upstream_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"}
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "path"],
+        "properties": {
+          "type": {"enum": ["manifest", "test_report", "log", "screenshot", "video", "package_hash", "trace"]},
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![A-Za-z]:)(?!/)(?!\\\\)(?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)).+$"
+          }
+        }
+      }
+    },
+    "notes": {"type": "string", "maxLength": 2000}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"configuration_id": {"const": "seele-agent-system"}}},
+      "then": {
+        "properties": {
+          "evidence_policy": {"const": "sanitised-private-system"},
+          "evidence": {"items": {"properties": {"type": {"not": {"const": "trace"}}}}}
+        },
+        "required": ["evidence_policy"],
+        "allOf": [{"properties": {"provenance": {"required": ["system_version"]}}}]
+      }
+    },
+    {
+      "if": {"properties": {"configuration_id": {"const": "epic-public-skill"}}},
+      "then": {
+        "properties": {"evidence_policy": {"const": "full-public"}},
+        "allOf": [{"properties": {"provenance": {"required": ["skill_commit", "epic_upstream_commit"]}}}]
+      }
+    },
+    {
+      "if": {"properties": {"configuration_id": {"const": "epic-prompt-baseline"}}},
+      "then": {"properties": {"evidence_policy": {"const": "full-public"}}}
+    }
+  ]
+}

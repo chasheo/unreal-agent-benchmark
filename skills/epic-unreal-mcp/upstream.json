@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "repository": "EpicGames/unreal-engine-skills-for-claude-code-plugin",
+  "upstream_url": "https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin",
+  "commit": "766fb42370d9e251f7524fffb12cfdbc5b11a426",
+  "source_path": "skills/unreal-mcp",
+  "license": "MIT",
+  "retrieved_at_utc": "2026-07-22T00:00:00Z",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "65ab93bc2501c93d348ff6327fbfb98cb86298f890650fd6d839d3160622672a"
+    },
+    {
+      "path": "references/setup.md",
+      "sha256": "17f59da5582c472bc7a0b19bf33434cfae8831ef6c705c0665846fc464af8f24"
+    },
+    {
+      "path": "references/operations.md",
+      "sha256": "437a26bc88a19bbc123055494f1daeccfea7192071dd73eac49fadc550a71e86"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "5b337be051359edcdec510103aee15f5f870efb38b6d42eecd685dc3582314a6"
+    }
+  ]
+}

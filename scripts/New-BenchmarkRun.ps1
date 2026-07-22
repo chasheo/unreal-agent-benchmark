@@ -1,0 +1,166 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][ValidateSet('coastal-village-explorer-v0.1', 'dungeon-escape-v0.1', 'arena-bot-v0.1')][string]$BenchmarkId,
+    [Parameter(Mandatory)][string]$RunId,
+    [Parameter(Mandatory)][ValidateSet('epic-prompt-baseline', 'epic-public-skill', 'seele-agent-system')][string]$ConfigurationId,
+    [Parameter(Mandatory)][string]$AgentHarness,
+    [Parameter(Mandatory)][string]$Model,
+    [Parameter(Mandatory)][string]$Reasoning,
+    [string]$SkillCommit,
+    [string]$SystemVersion,
+    [string]$BaselineProject,
+    [string]$Destination,
+    [switch]$Json
+)
+
+$ErrorActionPreference = 'Stop'
+$repoRoot = Split-Path -Parent $PSScriptRoot
+Import-Module (Join-Path $repoRoot 'scripts/Benchmark.Common.psm1') -Force
+
+$suitePath = Join-Path $repoRoot 'benchmark/suite-v0.1.json'
+$suite = Get-Content -Raw -LiteralPath $suitePath | ConvertFrom-Json
+$taskEntry = @($suite.tasks | Where-Object id -eq $BenchmarkId)
+$configurationEntry = @($suite.configurations | Where-Object id -eq $ConfigurationId)
+if ($taskEntry.Count -ne 1 -or $configurationEntry.Count -ne 1) {
+    throw "Unknown suite task or configuration: $BenchmarkId / $ConfigurationId"
+}
+
+$promptPath = Join-Path $repoRoot "benchmark/$BenchmarkId/task.md"
+if (-not (Test-Path -LiteralPath $promptPath -PathType Leaf)) {
+    throw "Canonical task prompt is missing: $promptPath"
+}
+if ([string]::IsNullOrWhiteSpace($BaselineProject)) {
+    $BaselineProject = Join-Path $repoRoot '.local/baseline/UnrealAgentBench58'
+}
+if ([string]::IsNullOrWhiteSpace($Destination)) {
+    $Destination = Join-Path $repoRoot ".local/runs/$RunId"
+}
+
+$BaselineProject = [System.IO.Path]::GetFullPath($BaselineProject)
+$Destination = [System.IO.Path]::GetFullPath($Destination)
+Assert-BenchmarkLocalPath -RepositoryRoot $repoRoot -Path $BaselineProject
+Assert-BenchmarkLocalPath -RepositoryRoot $repoRoot -Path $Destination
+
+if (Test-Path -LiteralPath $Destination) {
+    throw "Run destination already exists; benchmark runs are immutable: $Destination"
+}
+$baselineDescriptor = Join-Path $BaselineProject 'UnrealAgentBench58.uproject'
+foreach ($requiredPath in @($BaselineProject, $baselineDescriptor)) {
+    if (-not (Test-Path -LiteralPath $requiredPath)) {
+        throw "Required run input is missing: $requiredPath"
+    }
+}
+
+$baselineSkillRoot = Join-Path $BaselineProject '.agents/skills'
+foreach ($publicSkillName in @('epic-unreal-mcp', 'epic-ue58-game-builder')) {
+    if (Test-Path -LiteralPath (Join-Path $baselineSkillRoot $publicSkillName)) {
+        throw "The neutral baseline must not contain a public Skill overlay: $publicSkillName"
+    }
+}
+if ($ConfigurationId -eq 'epic-public-skill' -and [string]::IsNullOrWhiteSpace($SkillCommit)) {
+    throw 'SkillCommit is required for epic-public-skill runs.'
+}
+if ($ConfigurationId -eq 'seele-agent-system' -and [string]::IsNullOrWhiteSpace($SystemVersion)) {
+    throw 'SystemVersion is required for seele-agent-system runs.'
+}
+
+$projectDestination = Join-Path $Destination 'project'
+$evidenceDestination = Join-Path $Destination 'evidence'
+New-Item -ItemType Directory -Path $projectDestination -Force | Out-Null
+New-Item -ItemType Directory -Path $evidenceDestination -Force | Out-Null
+
+$excludedDirectories = @('Binaries', 'DerivedDataCache', 'Intermediate', 'Saved', '.vs')
+foreach ($item in Get-ChildItem -LiteralPath $BaselineProject -Force) {
+    if ($item.PSIsContainer -and $item.Name -in $excludedDirectories) {
+        continue
+    }
+    Copy-Item -LiteralPath $item.FullName -Destination $projectDestination -Recurse -Force
+}
+
+$skillFiles = @()
+$epicUpstreamCommit = $null
+if ($ConfigurationId -eq 'epic-public-skill') {
+    $projectSkillRoot = Join-Path $projectDestination '.agents/skills'
+    New-Item -ItemType Directory -Path $projectSkillRoot -Force | Out-Null
+    foreach ($skillName in @('epic-unreal-mcp', 'epic-ue58-game-builder')) {
+        $sourceRoot = Join-Path $repoRoot "skills/$skillName"
+        if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot 'SKILL.md') -PathType Leaf)) {
+            throw "Required public Skill is missing: $sourceRoot"
+        }
+        $targetRoot = Join-Path $projectSkillRoot $skillName
+        Copy-Item -LiteralPath $sourceRoot -Destination $targetRoot -Recurse -Force
+        $skillFiles += @(
+            foreach ($file in Get-ChildItem -LiteralPath $targetRoot -Recurse -File | Sort-Object FullName) {
+                [ordered]@{
+                    path = [System.IO.Path]::GetRelativePath($projectDestination, $file.FullName).Replace('\', '/')
+                    sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                }
+            }
+        )
+    }
+    $epicUpstream = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'skills/epic-unreal-mcp/upstream.json') | ConvertFrom-Json
+    $epicUpstreamCommit = $epicUpstream.commit
+}
+
+$promptSha256 = (Get-FileHash -LiteralPath $promptPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$repositoryCommit = (& git -C $repoRoot rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0) {
+    throw 'Unable to read the repository commit with git rev-parse HEAD.'
+}
+
+$runManifest = New-BenchmarkRunManifest `
+    -BenchmarkId $BenchmarkId `
+    -RunId $RunId `
+    -ConfigurationId $ConfigurationId `
+    -AgentHarness $AgentHarness `
+    -Model $Model `
+    -Reasoning $Reasoning `
+    -PromptSha256 $promptSha256 `
+    -RepositoryCommit $repositoryCommit `
+    -WallClockMinutes $taskEntry[0].wall_clock_minutes `
+    -MaxApiCostUsd $taskEntry[0].max_api_cost_usd `
+    -SkillCommit $SkillCommit `
+    -SystemVersion $SystemVersion `
+    -SkillFiles $skillFiles `
+    -EpicUpstreamCommit $epicUpstreamCommit
+
+$baselineManifestPath = Join-Path $BaselineProject 'baseline-manifest.json'
+$baselineManifestSha256 = if (Test-Path -LiteralPath $baselineManifestPath -PathType Leaf) {
+    (Get-FileHash -LiteralPath $baselineManifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+else {
+    $null
+}
+$runManifest | Add-Member -NotePropertyName baseline_manifest_sha256 -NotePropertyValue $baselineManifestSha256
+$runManifest | Add-Member -NotePropertyName engine -NotePropertyValue ([ordered]@{
+    version = $suite.engine.version
+    changelist = [int64]$suite.engine.changelist
+})
+$runManifest | Add-Member -NotePropertyName mcp_url -NotePropertyValue 'http://127.0.0.1:8000/mcp'
+$runManifest | Add-Member -NotePropertyName canonical_prompt -NotePropertyValue ([System.IO.Path]::GetRelativePath($repoRoot, $promptPath).Replace('\', '/'))
+$runManifest | Add-Member -NotePropertyName project_descriptor -NotePropertyValue (Join-Path $projectDestination 'UnrealAgentBench58.uproject')
+
+$runManifestPath = Join-Path $Destination 'run-manifest.json'
+$runManifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $runManifestPath -Encoding utf8NoBOM
+
+$result = [ordered]@{
+    created = $true
+    benchmark_id = $BenchmarkId
+    run_id = $RunId
+    root = $Destination
+    project = Join-Path $projectDestination 'UnrealAgentBench58.uproject'
+    manifest = $runManifestPath
+    evidence = $evidenceDestination
+    mcp_url = 'http://127.0.0.1:8000/mcp'
+}
+if ($Json) {
+    $result | ConvertTo-Json -Depth 5
+}
+else {
+    Write-Output 'Benchmark run created.'
+    Write-Output "Task: $BenchmarkId"
+    Write-Output "Run: $RunId"
+    Write-Output "Project: $($result.project)"
+    Write-Output "Manifest: $runManifestPath"
+    Write-Output "Evidence: $evidenceDestination"
+}

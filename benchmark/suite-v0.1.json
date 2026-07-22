@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "suite_id": "unreal-agent-bench-v0.1",
+  "engine": {
+    "name": "Unreal Engine",
+    "version": "5.8.0",
+    "changelist": 55116800
+  },
+  "runs_per_task_configuration": 1,
+  "tasks": [
+    {
+      "id": "coastal-village-explorer-v0.1",
+      "wall_clock_minutes": 60,
+      "max_api_cost_usd": 15
+    },
+    {
+      "id": "dungeon-escape-v0.1",
+      "wall_clock_minutes": 90,
+      "max_api_cost_usd": 20
+    },
+    {
+      "id": "arena-bot-v0.1",
+      "wall_clock_minutes": 120,
+      "max_api_cost_usd": 30
+    }
+  ],
+  "configurations": [
+    {
+      "id": "epic-prompt-baseline",
+      "agent": "Codex",
+      "mcp": "Epic Unreal MCP",
+      "skill_policy": "no-project-unreal-skill",
+      "evidence_policy": "full-public"
+    },
+    {
+      "id": "epic-public-skill",
+      "agent": "Codex",
+      "mcp": "Epic Unreal MCP",
+      "skill_policy": "pinned-public-skills",
+      "evidence_policy": "full-public"
+    },
+    {
+      "id": "seele-agent-system",
+      "agent": "Seele Agent",
+      "mcp": "private-professional-system",
+      "skill_policy": "private-professional-system",
+      "evidence_policy": "sanitised-private-system"
+    }
+  ],
+  "frozen_run_rules": {
+    "manual_project_edits": 0,
+    "infrastructure_restart_limit": 1,
+    "failed_runs_retained": true,
+    "canonical_prompt_identical_within_task": true
+  }
+}

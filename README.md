@@ -1,75 +1,206 @@
 # Unreal Agent Benchmark
 
-A reproducible benchmark for AI coding agents that build complete, playable games in Unreal Engine 5.8 through Epic's Unreal MCP and public tooling.
+[![Validate benchmark repository](https://github.com/44-99/unreal-agent-benchmark/actions/workflows/validate.yml/badge.svg)](https://github.com/44-99/unreal-agent-benchmark/actions/workflows/validate.yml)
 
-> Status: private bootstrap. The task contract and repository validation are present; the UE project, public Skill, runner, evaluator, and benchmark results have not been implemented yet.
+A reproducible Unreal Engine 5.8 benchmark for complete AI game-building systems. It tests playable behavior, save/reopen persistence, packaging, launch, evidence quality, time, cost, and interventions—not screenshots or naked model knowledge.
 
-## Why this project exists
+> **Status:** private working suite. The public harness, three task contracts, pinned Epic Skill, independent public Skill, run isolation, MCP inventory probe, and sanitised result contract are implemented. No scored run is published yet.
 
-Most AI game-generation comparisons stop at screenshots, code snippets, or browser demos. This project asks a harder question: can an agent deliver a small Unreal game that remains playable after the project is saved and reopened, and can it produce a launchable Win64 build without undisclosed human edits?
+## Suite v0.1
 
-The first benchmark, `ArenaBot v0.1`, requires a third-person arena shooter with combat, enemies, HUD, win/loss states, restart behavior, persistence, and packaging evidence.
+The first release is one run per task/configuration cell: nine runs total. It is a multi-task capability comparison, not a statistically stable leaderboard. Failed and invalid runs remain visible.
 
-## Initial scope
+| Task | Budget | `epic-prompt-baseline` | `epic-public-skill` | `seele-agent-system` |
+| --- | ---: | --- | --- | --- |
+| `coastal-village-explorer-v0.1` | 60 min / USD 15 | 1 run | 1 run | 1 run |
+| `dungeon-escape-v0.1` | 90 min / USD 20 | 1 run | 1 run | 1 run |
+| `arena-bot-v0.1` | 120 min / USD 30 | 1 run | 1 run | 1 run |
 
-The repository starts with two open, reproducible configurations:
+Every task starts from the same neutral `UnrealAgentBench58` Third Person Blueprint baseline. Within a task, engine build, model, reasoning mode, prompt bytes, user-visible assets, budgets, manual-edit policy, and rubric are frozen. Agent, MCP, Skills, and system-provided capabilities are the intended treatment variables.
 
-1. **Epic Prompt Baseline** — Epic Unreal MCP plus the complete task prompt, without a Skill.
-2. **Epic Public Skill** — the same Epic MCP environment plus a versioned, independently developed public Unreal Skill.
+| Configuration | Complete system | Evidence boundary |
+| --- | --- | --- |
+| `epic-prompt-baseline` | Codex + Epic UE 5.8 MCP + no project Unreal Skill | Full public prompt, trace, evidence, and result |
+| `epic-public-skill` | Codex + Epic UE 5.8 MCP + two pinned public Skills | Full public Skill, prompt, trace, evidence, and result |
+| `seele-agent-system` | Seele Agent + company Unreal MCP/Skill system | Approved sanitised result evidence only |
 
-The public Skill does not exist yet. It will be designed from failures observed in the prompt-only baseline and must use only public Epic interfaces and public references.
+Scores belong to the complete configuration. The first two cells isolate the public Skill contribution; the second and third compare complete public and professional systems. Do not attribute the full difference to one MCP, Skill, or model.
 
-Closed or proprietary systems are outside the initial repository scope. Their results may be added later only with explicit authorization and clear non-reproducible labeling.
+Canonical contracts live under [`benchmark/`](benchmark/); each task rubric totals 100 points and retains compile/PIE, save/reopen, package/launch, and unauthorised-assistance hard gates.
 
-## Repository map
+## Public Skill provenance
+
+`skills/epic-unreal-mcp` is an exact four-file vendor of [`EpicGames/unreal-engine-skills-for-claude-code-plugin`](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin), source `skills/unreal-mcp`, MIT licence, pinned to:
 
 ```text
-benchmark/arena-bot-v0.1/
-  task.md       Human-readable delivery contract
-  baseline.json Frozen environment and run budget
-  rubric.json   Machine-readable scoring and hard gates
-scripts/
-  validate_repository.ps1
-.github/workflows/
-  validate.yml
+766fb42370d9e251f7524fffb12cfdbc5b11a426
 ```
 
-Additional directories will be added only when their implementation exists. Planned components are a clean UE 5.8 bootstrap, public Skill, run orchestrator, public evaluator, and structured result reports.
+`skills/epic-ue58-game-builder` is independently authored from public Epic guidance. It is task-agnostic and contains no benchmark answers or employer implementation. Verify provenance, file hashes, dynamic MCP guidance, and leakage policy:
 
-## Validate the current repository
+```powershell
+pwsh -NoProfile -File ./scripts/Test-PublicSkills.ps1
+```
 
-From PowerShell 7:
+Changing either public Skill creates a new revision and requires every affected cell to be rerun.
+
+## Prerequisites
+
+- Windows and PowerShell 7.
+- Unreal Engine `5.8.0`, changelist `55116800`.
+- Licensed local Third Person Blueprint template.
+- Epic-installed `ModelContextProtocol` and `AllToolsets` plugins.
+- Git; Git LFS is recommended for approved media.
+- FFmpeg or OBS for reproducible capture.
+- Codex for public cells; the private configuration is executed only with company approval.
+
+API credentials, copied UE content, Fab assets, and private system material never belong in this repository.
+
+## Quick start
+
+Run all commands from PowerShell 7 at the repository root.
+
+### 1. Check the environment and public Skills
+
+```powershell
+pwsh -NoProfile -File ./scripts/Test-BenchmarkEnvironment.ps1
+pwsh -NoProfile -File ./scripts/Test-PublicSkills.ps1
+```
+
+The required check must report UE 5.8.0 CL 55116800, the Third Person template, `ModelContextProtocol`, and `AllToolsets`. OBS, FFmpeg, GitHub CLI, and agent CLIs are reported separately.
+
+### 2. Create the neutral local baseline
+
+```powershell
+pwsh -NoProfile -File ./scripts/New-BenchmarkProject.ps1
+```
+
+This copies licensed template content into ignored local state:
+
+```text
+.local/baseline/UnrealAgentBench58/
+  UnrealAgentBench58.uproject
+  baseline-manifest.json
+```
+
+The descriptor enables only Editor-targeted `ModelContextProtocol` and `AllToolsets`. The command refuses to overwrite an existing baseline; use `-Force` only for an intentional rebuild.
+
+### 3. Create an immutable run
+
+Example prompt-only cell:
+
+```powershell
+$runId = 'arena-bot-epic-prompt-gpt-example-r01'
+
+pwsh -NoProfile -File ./scripts/New-BenchmarkRun.ps1 `
+  -BenchmarkId arena-bot-v0.1 `
+  -RunId $runId `
+  -ConfigurationId epic-prompt-baseline `
+  -AgentHarness codex `
+  -Model provider/model-id `
+  -Reasoning high
+```
+
+For `epic-public-skill`, add `-SkillCommit <full-commit-containing-the-independent-skill>`. Run creation copies both public bundles into `.agents/skills` and hashes every file. For `seele-agent-system`, add an approved opaque `-SystemVersion`; no company file is copied.
+
+Each run contains an independent project, evidence directory, and frozen `run-manifest.json`. Never reuse a failed run directory.
+
+### 4. Start UE 5.8 and capture MCP inventory
+
+```powershell
+$environment = pwsh -NoProfile -File ./scripts/Test-BenchmarkEnvironment.ps1 -Json | ConvertFrom-Json
+$run = Get-Content -Raw ".local/runs/$runId/run-manifest.json" | ConvertFrom-Json
+
+Start-Process -FilePath $environment.engine.editor -ArgumentList @(
+  $run.project_descriptor,
+  '-ModelContextProtocolStartServer',
+  '-ModelContextProtocolPort=8000',
+  '-NoSplash'
+)
+
+pwsh -NoProfile -File ./scripts/Test-UnrealMcp.ps1 `
+  -EvidencePath ".local/runs/$runId/evidence/mcp.json"
+```
+
+With tool search enabled, `tools/list` must expose exactly `list_toolsets`, `describe_toolset`, and `call_tool`; the probe also records the complete sorted dynamic Toolset inventory. The fixed endpoint is `http://127.0.0.1:8000/mcp`. Epic's editor command `ModelContextProtocol.GenerateClientConfig Codex` can generate a client config; inspect it before use and never commit credentials.
+
+### 5. Verify the frozen run before prompting the agent
+
+```powershell
+pwsh -NoProfile -File ./scripts/Test-AgentRunConfiguration.ps1 `
+  -RunRoot ".local/runs/$runId"
+```
+
+This fails closed on prompt drift, missing model/reasoning values, an unexpected Skill overlay, bad Skill hashes, missing Toolset evidence, nonzero initial manual edits, or a private run without its sanitised boundary.
+
+Give the agent the canonical `benchmark/<task-id>/task.md` bytes without implementation hints or hidden scoring information. Run from the run project's root and retain the complete timeline.
+
+## Run and evaluation protocol
+
+1. Start every cell from a new run directory.
+2. Freeze model and reasoning mode within each task comparison.
+3. Allow zero manual project edits and at most one declared infrastructure restart.
+4. Stop when the time or API-cost budget is reached; retain partial and failed output.
+5. Capture compile/status, PIE player-path proof, save/reopen proof, package result, launch smoke test, time, cost, and interventions.
+6. Score only observable rubric criteria and apply hard gates before totals.
+7. Attribute results to the complete configuration.
+
+For packaging, close Unreal Editor and use the UE installation's `RunUAT.bat BuildCookRun` against the run's `project/UnrealAgentBench58.uproject`. A passing build alone is insufficient: retain `ExitCode=0`, launch the archived executable, and run the task's smoke path.
+
+## Publish a result
+
+Store a result at:
+
+```text
+results/<task-id>/<configuration-id>/<run-id>/result.json
+```
+
+Keep referenced evidence inside that run directory and validate it:
+
+```powershell
+pwsh -NoProfile -File ./scripts/Test-RunResult.ps1 `
+  -Path ./results/<task-id>/<configuration-id>/<run-id>/result.json
+```
+
+The validator checks the 100-point sum, hard gates, elapsed time, cost, interventions, package outcome, prompt/system/Skill provenance, relative evidence paths, and secret/private-path leakage. Private-system results reject raw traces and accept only approved sanitised evidence.
+
+## Repository validation
 
 ```powershell
 pwsh -NoProfile -File ./scripts/validate_repository.ps1
 ```
 
-The validator checks JSON parsing, the 100-point rubric, required benchmark metadata, and accidental inclusion of selected machine-local or internal source paths.
+This validates all task/rubric contracts, public Skill provenance and policy, PowerShell behavior, README requirements, and every committed `result.json`.
 
-## Reproducibility rules
+## Verified local bootstrap boundary
 
-- Freeze the exact UE build, initial project snapshot, enabled Toolsets, agent or harness version, model, Skill commit, task prompt, time budget, and cost limit.
-- Start every run from the same clean project snapshot and use a separate output directory.
-- Run every configuration three times and retain failed runs.
-- Do not allow manual project edits during a run. Infrastructure recovery must be recorded.
-- Treat compilation, PIE, save/reopen, and Win64 packaging as evidence gates rather than agent self-reports.
-- Publish the relationship between model, agent harness, MCP, Skill, and assets; do not attribute a complete system result to the model alone.
+On 2026-07-22, the neutral baseline was generated with UE 5.8.0 CL 55116800. A live MCP initialize/tools-list/list-toolsets probe reported the three official meta-tools and 52 dynamic Toolsets, matching the editor's unique registration log. The task-neutral baseline also passed a fresh Win64 Build/Cook/Stage/Archive run with UAT `ExitCode=0`; its packaged executable remained alive for the 12-second launch smoke window with no fatal/crash match in the launch log. Editor reopen was exercised separately. This does not verify PIE gameplay, any benchmark task, or any model/system score.
+
+## Troubleshooting
+
+- **Port 8000 is occupied:** inspect `Get-NetTCPConnection -LocalPort 8000 -State Listen`; never terminate an unrelated editor.
+- **MCP exposes only three tools:** expected in tool-search mode; discover Toolsets dynamically.
+- **Shared template assets are missing:** rebuild the baseline; the bootstrap copies the Third Person template's required LevelPrototyping, Characters, and Input content packs.
+- **Public Skill validation drifts:** restore the pinned bytes or deliberately update provenance and rerun every affected cell.
+- **A result leaks a path or secret:** remove the private/raw value, retain only approved relative evidence, and revalidate.
 
 ## Intellectual-property boundary
 
-This repository must not contain:
+This personal repository may contain public task contracts, original automation, public Skills and licences, schemas, sanitised result summaries, and approved media. It must not contain employer code, company Skill text, private prompts/schemas/logs, internal paths, proprietary projects, unpublished assets, copied UE templates, Epic plugin binaries, unlicensed Fab content, credentials, or hidden evaluator answers.
 
-- proprietary employer code, Skills, prompts, schemas, logs, projects, or unpublished assets;
-- Epic Unreal MCP source or binaries marked as non-redistributable;
-- marketplace or Fab assets that cannot be redistributed;
-- API keys, platform tokens, cookies, or private evaluator cases.
+`seele-agent-system` execution, SEELE branding, company-result media, product claims, and product links require explicit company approval outside this repository workflow. A public result may describe only the approved opaque system revision and sanitised evidence.
 
-The maintainer is an employee of SEELE AI. This is a personal repository and is not an official company repository. Any future company-system result or product link requires the relevant authorization and an explicit affiliation disclosure.
+## Repository map
 
-## License status
+```text
+benchmark/     Suite, canonical task prompts, and rubrics
+skills/        Pinned Epic Skill and independent public Skill
+schemas/       Published result contract
+scripts/       Environment, bootstrap, run, evidence, and validation commands
+tests/         PowerShell behavior and policy fixtures
+results/       Publication contract and approved results
+docs/plans/    Single combined design and implementation plan
+.local/        Generated projects and evidence; ignored and never published
+```
 
-No redistribution license is granted during the private bootstrap stage. An open-source code license and documentation/content license will be selected before the repository is made public.
-
-## 中文说明
-
-本项目用于公开、可复现地测评 AI 编程智能体能否通过 Epic 官方 Unreal MCP，在 UE 5.8 中交付可玩、可重开、可打包的完整小游戏。首期只建设公开工具链，不包含公司 UnrealMCP、公司 Skill、SeeleShooter 或其他未公开工作成果。
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) before proposing task, evaluator, or result changes. No general redistribution licence is granted until the maintainer selects one before public launch.
