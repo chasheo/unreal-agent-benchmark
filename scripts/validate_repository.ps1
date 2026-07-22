@@ -132,3 +132,4 @@ Write-Output "Suite: $($suite.suite_id)"
 Write-Output "Tasks: $(@($suite.tasks.id) -join ', ')"
 Write-Output "Configurations: $(@($suite.configurations.id) -join ', ')"
 Write-Output "Runs per cell: $($suite.runs_per_task_configuration)"
+exit 0
