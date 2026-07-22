@@ -1,0 +1,27 @@
+# Unreal Engine generated files
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+
+# Local benchmark state
+.env
+.env.*
+!.env.example
+private/
+runs/
+dist/
+media/raw/
+
+# Credentials and local agent configuration
+*.token
+*.secret
+credentials.json
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.user
+*.suo

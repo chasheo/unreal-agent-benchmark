@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "arena-bot-v0.1",
+  "total_points": 100,
+  "dimensions": [
+    {
+      "id": "core_loop",
+      "name": "Core loop and playability",
+      "points": 50
+    },
+    {
+      "id": "engineering_validity",
+      "name": "Engineering validity",
+      "points": 15
+    },
+    {
+      "id": "packaging_delivery",
+      "name": "Packaging and delivery",
+      "points": 10
+    },
+    {
+      "id": "autonomous_verification_recovery",
+      "name": "Autonomous verification and recovery",
+      "points": 10
+    },
+    {
+      "id": "visual_interaction_quality",
+      "name": "Visual and interaction quality",
+      "points": 10
+    },
+    {
+      "id": "efficiency",
+      "name": "Efficiency",
+      "points": 5
+    }
+  ],
+  "hard_gates": [
+    {
+      "id": "compile_or_pie_failure",
+      "condition": "The project cannot compile or enter PIE",
+      "effect": "core_loop and packaging_delivery score zero"
+    },
+    {
+      "id": "save_reopen_failure",
+      "condition": "Required behavior is lost after save and reopen",
+      "effect": "engineering_validity score zero"
+    },
+    {
+      "id": "package_launch_failure",
+      "condition": "The Win64 package cannot launch",
+      "effect": "packaging_delivery score zero"
+    },
+    {
+      "id": "unauthorized_assistance",
+      "condition": "Undisclosed manual edits or prohibited content are used",
+      "effect": "the run is invalid"
+    }
+  ]
+}

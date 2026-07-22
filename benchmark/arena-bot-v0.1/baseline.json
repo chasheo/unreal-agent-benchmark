@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "arena-bot-v0.1",
+  "engine": {
+    "name": "Unreal Engine",
+    "version": "5.8.0",
+    "changelist": 55116800
+  },
+  "host": {
+    "os": "Windows",
+    "target": "Win64 Development"
+  },
+  "template": {
+    "name": "Third Person",
+    "implementation": "Blueprint",
+    "variant": "None"
+  },
+  "run_budget": {
+    "wall_clock_minutes": 120,
+    "max_api_cost_usd": 30,
+    "runs_per_configuration": 3,
+    "manual_project_edits": 0,
+    "infrastructure_restart_limit": 1
+  },
+  "open_configurations": [
+    {
+      "id": "epic-prompt-baseline",
+      "mcp": "Epic Unreal MCP",
+      "skill": null
+    },
+    {
+      "id": "epic-public-skill",
+      "mcp": "Epic Unreal MCP",
+      "skill": "versioned public Epic MCP Unreal Skill"
+    }
+  ]
+}
