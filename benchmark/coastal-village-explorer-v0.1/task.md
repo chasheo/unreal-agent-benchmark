@@ -21,15 +21,16 @@ Starting from the frozen Unreal Engine 5.8 Third Person baseline, deliver a coas
 ## Allowed implementation
 
 - Unreal Engine 5.8 features available in the frozen baseline and capabilities exposed by the selected configuration.
-- Blueprint, C++, UMG, official Toolsets, Unreal Python, original assets, Engine content, Third Person template content, and redistributable assets declared in the run manifest.
+- Blueprint, C++, UMG, official Toolsets, Unreal Python, original assets, Engine content, Third Person template content, redistributable assets declared in the run manifest, and the shared private asset access defined by the suite.
 
 ## Prohibited assistance
 
 - Manual modification of project content during an agent run.
 - Copying an existing complete game or proprietary employer project.
+- Using a prebuilt benchmark level, completed gameplay loop, task-specific answer pack, or other asset that already solves a required gameplay item.
 - Giving one participant extra prompts, assets, time, tools, or manual fixes without declaring a separate configuration.
 - Removing failed runs from the published result set.
 
 ## Run completion evidence
 
-A run is complete only when the retained evidence includes the agent/tool timeline, compile and editor logs, gameplay checks, save/reopen verification, packaging and launch results, artifact hashes, elapsed time, model usage, cost, and intervention count.
+A run is complete only when the controlled evaluation record proves gameplay, compile/PIE, save/reopen, packaging and launch outcomes, elapsed time, model usage, cost, and intervention count. Publication is limited to the repository's sanitised evidence allowlist.

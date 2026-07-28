@@ -120,7 +120,6 @@ function New-BenchmarkRunManifest {
         [Parameter(Mandatory)][int]$WallClockMinutes,
         [Parameter(Mandatory)][decimal]$MaxApiCostUsd,
         [AllowNull()][string]$SkillCommit = $null,
-        [AllowNull()][string]$SystemVersion = $null,
         [AllowEmptyCollection()][object[]]$SkillFiles = @(),
         [AllowNull()][string]$EpicUpstreamCommit = $null
     )
@@ -139,9 +138,6 @@ function New-BenchmarkRunManifest {
     }
     if ($ConfigurationId -eq 'epic-open-ecosystem' -and $SkillCommit -notmatch '^[a-fA-F0-9]{40}$') {
         throw 'SkillCommit must be a full 40-character Git commit for epic-open-ecosystem runs.'
-    }
-    if ($ConfigurationId -eq 'seele-agent-system' -and [string]::IsNullOrWhiteSpace($SystemVersion)) {
-        throw 'SystemVersion is required for seele-agent-system runs.'
     }
     if ($ConfigurationId -ne 'epic-open-ecosystem' -and @($SkillFiles).Count -ne 0) {
         throw 'SkillFiles are permitted only for epic-open-ecosystem runs.'
@@ -162,8 +158,7 @@ function New-BenchmarkRunManifest {
         skill_commit = if ([string]::IsNullOrWhiteSpace($SkillCommit)) { $null } else { $SkillCommit.ToLowerInvariant() }
         epic_upstream_commit = if ([string]::IsNullOrWhiteSpace($EpicUpstreamCommit)) { $null } else { $EpicUpstreamCommit.ToLowerInvariant() }
         skill_files = @($SkillFiles)
-        system_version = if ([string]::IsNullOrWhiteSpace($SystemVersion)) { $null } else { $SystemVersion }
-        evidence_policy = if ($ConfigurationId -eq 'seele-agent-system') { 'sanitised-private-system' } else { 'full-public' }
+        evidence_policy = if ($ConfigurationId -eq 'seele-agent-system') { 'sanitised-private-system' } else { 'sanitised-shared-private-assets' }
         repository_commit = $RepositoryCommit.ToLowerInvariant()
         wall_clock_minutes = $WallClockMinutes
         max_api_cost_usd = $MaxApiCostUsd

@@ -25,6 +25,7 @@ $requiredFiles = @(
     (Join-Path $repoRoot 'scripts/Test-AgentRunConfiguration.ps1'),
     (Join-Path $repoRoot 'scripts/Test-EpicOpenEcosystem.ps1'),
     (Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem-v0.1.json'),
+    (Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem.AGENTS.md'),
     (Join-Path $repoRoot 'skills/epic-unreal-mcp/upstream.json'),
     (Join-Path $repoRoot 'skills/public-suite.json'),
     (Join-Path $repoRoot 'THIRD_PARTY_NOTICES.md'),
@@ -171,16 +172,14 @@ $textFiles = Get-ChildItem -LiteralPath $repoRoot -Recurse -File |
         $_.Extension -in @('.md', '.json', '.ps1', '.yml', '.yaml')
     }
 $forbiddenPatterns = @(
-    'C:\SeeleAI\',
-    'MCPUnrealProject/Plugins/UnrealMCP/Source',
-    'MCPUnrealProject\Plugins\UnrealMCP\Source',
-    '.claude/skills/unreal-',
-    '.claude\skills\unreal-'
+    '(?i)(?:^|["''\s])(?:[A-Z]:[\\/]|\\\\[^\\]+\\[^\\]+)',
+    '(?i)(?:^|[\\/])\.claude[\\/]skills[\\/]',
+    '(?i)(?:^|[\\/])Plugins[\\/][^\\/]+[\\/]Source[\\/]'
 )
 foreach ($file in $textFiles) {
     $content = Get-Content -Raw -LiteralPath $file.FullName
     foreach ($pattern in $forbiddenPatterns) {
-        if ($content.Contains($pattern, [System.StringComparison]::OrdinalIgnoreCase)) {
+        if ($content -match $pattern) {
             throw "Forbidden machine-local or internal path found in $($file.FullName): $pattern"
         }
     }

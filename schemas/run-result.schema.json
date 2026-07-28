@@ -29,7 +29,7 @@
       "enum": ["epic-open-ecosystem", "seele-agent-system"]
     },
     "status": {"enum": ["completed", "failed", "invalid"]},
-    "evidence_policy": {"enum": ["full-public", "sanitised-private-system"]},
+    "evidence_policy": {"enum": ["sanitised-shared-private-assets", "sanitised-private-system"]},
     "score": {
       "type": "object",
       "additionalProperties": false,
@@ -76,7 +76,6 @@
         "repository_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
         "model": {"type": "string", "minLength": 1},
         "reasoning": {"type": "string", "minLength": 1},
-        "system_version": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
         "skill_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
         "epic_upstream_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
         "ecosystem_lock_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
@@ -89,7 +88,7 @@
         "additionalProperties": false,
         "required": ["type", "path"],
         "properties": {
-          "type": {"enum": ["manifest", "test_report", "log", "screenshot", "video", "package_hash", "trace"]},
+          "type": {"enum": ["run_summary", "test_report", "sanitised_log", "screenshot", "video", "package_hash"]},
           "path": {
             "type": "string",
             "minLength": 1,
@@ -105,17 +104,15 @@
       "if": {"properties": {"configuration_id": {"const": "seele-agent-system"}}},
       "then": {
         "properties": {
-          "evidence_policy": {"const": "sanitised-private-system"},
-          "evidence": {"items": {"properties": {"type": {"not": {"const": "trace"}}}}}
+          "evidence_policy": {"const": "sanitised-private-system"}
         },
-        "required": ["evidence_policy"],
-        "allOf": [{"properties": {"provenance": {"required": ["system_version"]}}}]
+        "required": ["evidence_policy"]
       }
     },
     {
       "if": {"properties": {"configuration_id": {"const": "epic-open-ecosystem"}}},
       "then": {
-        "properties": {"evidence_policy": {"const": "full-public"}},
+        "properties": {"evidence_policy": {"const": "sanitised-shared-private-assets"}},
         "allOf": [{"properties": {"provenance": {"required": ["skill_commit", "epic_upstream_commit", "ecosystem_lock_sha256"]}}}]
       }
     }

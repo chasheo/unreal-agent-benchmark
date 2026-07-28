@@ -5,7 +5,7 @@ description: Use when an Unreal Engine player cannot reliably spawn, possess, mo
 
 # Unreal Player Controls
 
-Prove the complete path from physical input to a visible controlled action. Read `references/enhanced-input-and-possession.md` and record the contract in `snippets/input-contract.md`.
+Prove the complete path from physical input to a visible controlled action. Read `references/enhanced-input-and-possession.md`, execute `references/public-mcp-playbook.md`, record the contract in `snippets/input-contract.md`, and finish with `snippets/physical-input-smoke.md`.
 
 1. Inspect the active GameMode, default Pawn, PlayerController, PlayerStart, possession policy, Enhanced Input assets, mapping-context installation, camera, collision, and current input mode.
 2. Follow `epic-unreal-mcp` to discover live Toolsets and schemas before creating or wiring assets.

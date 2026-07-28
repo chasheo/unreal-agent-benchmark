@@ -1,6 +1,6 @@
 # Developer Audience Context
 
-Last updated: 2026-07-22
+Last updated: 2026-07-27
 
 ## Product Overview
 
@@ -33,7 +33,7 @@ The primary reader is an intermediate-to-senior Unreal, AI tooling, or developer
 
 ## Key Differentiators
 
-- Same clean UE 5.8 baseline, task contract, assets, budgets, and evidence gates for every run.
+- Same clean UE 5.8 baseline, task contract, shared private asset access, budgets, and evidence gates for every run.
 - Complete-game delivery rather than isolated editor commands.
 - Correct attribution to the full model-agent-MCP-Skill system.
 - Windows bootstrap from a legal local UE installation without redistributing Epic content.
@@ -45,8 +45,8 @@ Use direct, falsifiable phrases such as "Can it build a playable UE game?", "Doe
 
 ## Technical Trust Signals
 
-- Frozen engine changelist, Toolset list, repository commit, model, harness, prompt, Skill commit, time, and cost.
-- Machine-readable manifests, logs, hashes, evaluator output, and retained failed runs.
+- Frozen engine changelist, public Toolset list, repository commit, model, harness, public prompt and Skill revision, time, and cost.
+- Machine-readable public manifests, sanitised evaluator output, gameplay media, and retained failed outcomes.
 - Repository validation and copy-pasteable Windows commands with expected output.
 - Clear separation between public benchmark code, Epic-installed content, and non-public company systems.
 

@@ -7,7 +7,6 @@ param(
     [Parameter(Mandatory)][string]$Model,
     [Parameter(Mandatory)][string]$Reasoning,
     [string]$SkillCommit,
-    [string]$SystemVersion,
     [string]$BaselineProject,
     [string]$Destination,
     [switch]$Json
@@ -27,6 +26,7 @@ $publicSuite = Get-Content -Raw -LiteralPath $publicSuitePath | ConvertFrom-Json
 $ecosystemLockPath = Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem-v0.1.json'
 $ecosystemLock = Get-Content -Raw -LiteralPath $ecosystemLockPath | ConvertFrom-Json
 $ecosystemLockSha256 = (Get-FileHash -LiteralPath $ecosystemLockPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$publicAgentInstructionsSource = Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem.AGENTS.md'
 $publicSkillEntries = @($publicSuite.runtime_skills)
 if ($publicSuite.schema_version -ne 1 -or $publicSkillEntries.Count -eq 0) {
     throw 'Public Skill suite manifest is empty or has an unsupported schema.'
@@ -80,8 +80,8 @@ foreach ($publicSkillName in @($publicSkillEntries.name)) {
 if ($ConfigurationId -eq 'epic-open-ecosystem' -and [string]::IsNullOrWhiteSpace($SkillCommit)) {
     throw 'SkillCommit is required for epic-open-ecosystem runs.'
 }
-if ($ConfigurationId -eq 'seele-agent-system' -and [string]::IsNullOrWhiteSpace($SystemVersion)) {
-    $SystemVersion = 'current'
+if ($ConfigurationId -eq 'epic-open-ecosystem' -and -not (Test-Path -LiteralPath $publicAgentInstructionsSource -PathType Leaf)) {
+    throw "Public Agent instructions are missing: $publicAgentInstructionsSource"
 }
 
 $projectDestination = Join-Path $Destination 'project'
@@ -153,6 +153,7 @@ if ($ConfigurationId -eq 'epic-open-ecosystem') {
     }
     $epicUpstream = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'skills/epic-unreal-mcp/upstream.json') | ConvertFrom-Json
     $epicUpstreamCommit = $epicUpstream.commit
+    Copy-Item -LiteralPath $publicAgentInstructionsSource -Destination (Join-Path $projectDestination 'AGENTS.md') -Force
 }
 
 $promptSha256 = (Get-FileHash -LiteralPath $frozenPromptPath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -173,7 +174,6 @@ $runManifest = New-BenchmarkRunManifest `
     -WallClockMinutes $taskEntry[0].wall_clock_minutes `
     -MaxApiCostUsd $taskEntry[0].max_api_cost_usd `
     -SkillCommit $SkillCommit `
-    -SystemVersion $SystemVersion `
     -SkillFiles $skillFiles `
     -EpicUpstreamCommit $epicUpstreamCommit
 
@@ -193,6 +193,7 @@ $runManifest | Add-Member -NotePropertyName mcp_url -NotePropertyValue 'http://1
 $runManifest | Add-Member -NotePropertyName prompt_path -NotePropertyValue 'prompt.md'
 $runManifest | Add-Member -NotePropertyName public_skill_suite -NotePropertyValue $(if ($ConfigurationId -eq 'epic-open-ecosystem') { $publicSuite.suite_id } else { $null })
 $runManifest | Add-Member -NotePropertyName ecosystem_lock -NotePropertyValue $(if ($ConfigurationId -eq 'epic-open-ecosystem') { [ordered]@{ id = $ecosystemLock.lock_id; sha256 = $ecosystemLockSha256; path = 'benchmark/configurations/epic-open-ecosystem-v0.1.json' } } else { $null })
+$runManifest | Add-Member -NotePropertyName agent_instructions -NotePropertyValue $(if ($ConfigurationId -eq 'epic-open-ecosystem') { [ordered]@{ path = 'project/AGENTS.md'; source = 'benchmark/configurations/epic-open-ecosystem.AGENTS.md'; sha256 = (Get-FileHash -LiteralPath $publicAgentInstructionsSource -Algorithm SHA256).Hash.ToLowerInvariant() } } else { $null })
 $runManifest | Add-Member -NotePropertyName canonical_prompt_sources -NotePropertyValue @(
     [System.IO.Path]::GetRelativePath($repoRoot, $runInstructionsPath).Replace('\', '/'),
     [System.IO.Path]::GetRelativePath($repoRoot, $promptPath).Replace('\', '/')

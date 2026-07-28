@@ -1,8 +1,10 @@
-# UE 5.8 Three-System Benchmark Implementation Plan
+# UE 5.8 Two-System Benchmark Implementation Record
+
+> **Current protocol:** the normative design is the two-configuration, three-task suite in `README.md`, `benchmark/suite-v0.1.json`, `benchmark/run-instructions.md`, and `schemas/run-result.schema.json`. Later sections preserve implementation history and may describe superseded intermediate shapes; they do not override the current shared-asset or sanitised-publication rules.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Do not copy company Unreal plugins, Skills, projects, prompts, schemas, logs, or assets into this repository. Private-system execution and publication require separate explicit authorisation. Do not commit or push without maintainer approval.
 
-**Goal:** Extend the verified UE 5.8 bootstrap into a reproducible three-system, three-task comparison with a pinned Epic public Skill baseline, an independently authored public game-building Skill, and a sanitised private-system result boundary.
+**Goal:** Compare a maximised public UE 5.8 Agent ecosystem with a professional Unreal generation system across three playable-game tasks, using equal private asset access and a sanitised publication boundary.
 
 **Architecture:** The repository stores public task contracts, public Skills and provenance, original PowerShell automation, tests, and sanitised result schemas. A PowerShell bootstrap copies the Third Person Blueprint template from the user's licensed UE 5.8 installation into an ignored neutral baseline and enables Epic's official MCP plus `AllToolsets`; each run is an immutable ignored copy with a task/configuration manifest. Company-system implementation remains outside the repository and can contribute only explicitly approved sanitised evidence.
 
@@ -42,25 +44,24 @@ Scripts fail closed when UE is missing, the version/changelist differs, required
 
 Pure PowerShell behavior is tested without launching Unreal. Integration verification then creates the real local baseline, checks its descriptor/config/hash manifest, opens UE with a dedicated log, performs MCP `initialize` and `tools/list`, closes and reopens the project, and runs a command-line project/package validation when feasible. Packaging and a complete ArenaBot gameplay score remain benchmark-run evidence, not bootstrap claims.
 
-## Approved three-system, three-task suite design
+## Approved two-system, three-task suite design
 
-This section extends the completed single-task bootstrap into a nine-run public comparison. It supersedes the earlier two-configuration ArenaBot-only comparison while preserving the already verified bootstrap work.
+This section extends the completed single-task bootstrap into a six-run public comparison while preserving the already verified bootstrap work.
 
 ### Comparison question
 
 The suite measures whether a general coding agent using Epic's public UE 5.8 MCP can deliver the same player-facing result as a professional Unreal generation system. It is a **full-system comparison**, not a naked-model ranking and not a claim that one MCP or one Skill alone caused every difference.
 
-The initial publication contains one run for each configuration/task cell, for nine runs total. It is a multi-task capability demonstration, not a statistically stable leaderboard. Failed runs remain in the result set. Repeated trials may be added as a later suite version without rewriting the initial evidence.
+The initial publication contains one run for each configuration/task cell, for six runs total. It is a multi-task capability demonstration, not a statistically stable leaderboard. Failed outcomes remain in the result set. Repeated trials may be added as a later suite version without rewriting the initial evidence.
 
 ### Frozen configurations
 
 | ID | Agent | MCP | Skill state | Publication boundary |
 | --- | --- | --- | --- | --- |
-| `epic-prompt-baseline` | Codex | Epic UE 5.8 MCP | No project Unreal Skill | Full public prompt, trace, evidence, and result |
-| `epic-public-skill` | Codex | Epic UE 5.8 MCP | Pinned Epic `unreal-mcp` plus the independently authored five-Skill public game-building suite | Full public Skill, prompt, trace, evidence, and result |
-| `seele-agent-system` | Seele Agent | Company Unreal MCP and company Skill system | Private professional system | Only approved, sanitised result evidence; no employer code, Skill text, schemas, prompts, paths, or raw private logs |
+| `epic-open-ecosystem` | Codex | Frozen public UE 5.8 MCP/CLI ecosystem | Pinned public Unreal Skill suite | Public tools and Skills; sanitised result evidence |
+| `seele-agent-system` | Seele Agent | Private professional Unreal system | Private professional Skill system | Approved sanitised result evidence only |
 
-The model, reasoning mode, host, engine build, task prompt, task budget, starting template, user-visible asset policy, manual-edit policy, and evaluation contract are frozen within each task. The Agent, MCP, Skills, and system-provided capabilities are the intended treatment variables.
+The model, reasoning mode, host, engine build, task prompt, task budget, starting template, shared private asset access, manual-edit policy, and evaluation contract are frozen within each task. The Agent, MCP, Skills, and system-provided capabilities are the intended treatment variables.
 
 ### Public Skill provenance
 
@@ -79,7 +80,7 @@ It must not contain company Skill text or structure, company tool names, private
 
 The prior bootstrap deliberately enabled six selected toolsets. The approved public comparison instead follows Epic's official public Skill prerequisite and enables `ModelContextProtocol` plus `AllToolsets`, with tool search enabled. This gives both Epic configurations the complete installed official tool catalog and avoids a weakened straw-man baseline.
 
-The company configuration is a private system overlay. Shared environment means the same machine, UE build, starting task content, user-visible input assets, budgets, and evaluation; it does not mean identical MCP or Skill capabilities, because those are the systems being compared.
+The private configuration is a system overlay. Shared environment means the same machine, UE build, starting task content, private asset access, budgets, and evaluation; it does not mean identical MCP or Skill capabilities, because those are the systems being compared.
 
 ### Task 1: Coastal Village Explorer
 
@@ -108,18 +109,18 @@ Primary capability coverage: complete combat loop, enemy AI, runtime state, UI, 
 ### Shared run and scoring rules
 
 - Each task starts from a fresh copy of one neutral `UnrealAgentBench58` baseline.
-- The canonical task Markdown is byte-identical across all three systems for that task and its SHA-256 is recorded.
+- The canonical task Markdown is byte-identical across both systems for that task and its SHA-256 is recorded.
 - The public Skill configuration records every loaded Skill file hash plus the Epic upstream commit.
-- The prompt-only configuration must not contain a project Unreal Skill directory.
-- The private system configuration records a user-approved opaque system version label; it never copies company implementation into this repository.
+- Both configurations receive the same private asset access. Completed levels, gameplay implementations, answer packs, and complete games are prohibited as source assets.
+- The private system configuration never copies company implementation or identifying metadata into this repository.
 - Manual project edits are zero. One declared infrastructure restart is allowed; undisclosed assistance invalidates the run.
 - Every task rubric totals 100 points and uses compile/PIE, save/reopen, package/launch, and unauthorised-assistance hard gates.
 - Aggregate presentation reports three task scores and a 300-point total; it also preserves elapsed time, cost, interventions, failures, and system identity so visual polish cannot hide a broken game loop.
-- Public wording attributes results to the complete configuration. `epic-prompt-baseline` versus `epic-public-skill` isolates the public Skill contribution; `epic-public-skill` versus `seele-agent-system` compares complete public and professional systems.
+- Public wording attributes results to the complete configuration and compares the complete public ecosystem with the complete professional system.
 
 ### Security and IP boundary
 
-The repository may contain the public tasks, public Skills, upstream license/provenance, scripts, schemas, sanitised result summaries, and approved public media. It may not contain company Unreal plugins, company Skills, company prompts, private schemas, private logs, private asset manifests, internal paths, or unapproved product claims. Publishing the company configuration, SEELE branding, result media, or a product link requires explicit company approval outside this repository workflow.
+The repository may contain public tasks, public Skills, upstream licence/provenance, scripts, schemas, sanitised result summaries, and approved public media. It may not contain private implementation names or text, prompts, schemas, raw logs, asset-service responses, manifests, internal paths, endpoints, identifiers, hashes, versions, or unapproved product claims. Publishing branding, result media, or product claims requires explicit approval outside this repository workflow.
 
 ## Approved public Unreal Skill suite rewrite
 
@@ -344,9 +345,9 @@ Assert-True ($pluginReferences.Name -contains 'AllToolsets') 'Epic AllToolsets i
 
 ```powershell
 $forbiddenPublicSkillPatterns = @(
-    'SeeleShooter',
-    'MCPUnrealProject',
-    'skills-server',
+    '(?i)absolute machine-local path',
+    '(?i)private Skill directory',
+    '(?i)private plugin source path',
     'coastal-village-explorer-v0.1',
     'dungeon-escape-v0.1',
     'arena-bot-v0.1'
@@ -370,8 +371,8 @@ $forbiddenPublicSkillPatterns = @(
 - [x] Add failing tests for a required `-BenchmarkId`, dynamic suite lookup, task-specific prompt/budget selection, all three configuration IDs, and the neutral `UnrealAgentBench58.uproject` descriptor.
 - [x] Add a failing no-Skill isolation assertion: `epic-prompt-baseline` produces no `.agents/skills/epic-unreal-mcp` or `.agents/skills/epic-ue58-game-builder` directory.
 - [x] Add a failing public-Skill assertion: `epic-public-skill` copies both public bundles into the run project's `.agents/skills` directory and records each file hash, Epic upstream commit, and independent Skill repository commit.
-- [x] Add a failing private-system assertion: `seele-agent-system` requires a non-empty opaque `-SystemVersion`, records `evidence_policy: sanitised-private-system`, and copies no company file into the run.
-- [x] Update `New-BenchmarkRunManifest` to accept and store `BenchmarkId`, `SystemVersion`, `SkillFiles`, and task-specific budgets. Remove the hardcoded ArenaBot benchmark ID.
+- [x] Add a private-system assertion that records `evidence_policy: sanitised-private-system`, publishes no private-system version metadata, and copies no company file into the run.
+- [x] Update `New-BenchmarkRunManifest` to accept and store `BenchmarkId`, public `SkillFiles`, and task-specific budgets. Remove the hardcoded ArenaBot benchmark ID.
 - [x] Update `New-BenchmarkRun.ps1` to load `benchmark/suite-v0.1.json`, resolve the canonical task directory, use its `task.md`, copy the neutral baseline, and apply only the selected configuration overlay.
 - [x] Keep run IDs immutable and reject unknown task/configuration IDs, missing Skill revisions, a private system without an opaque version, or any destination outside `.local`.
 - [x] Run the tests and create three ignored fixture runs for one task; verify the prompt hashes match, the public/no-Skill directory difference is exact, and the private run contains no employer file.
@@ -387,7 +388,7 @@ $forbiddenPublicSkillPatterns = @(
 - [x] Add failing MCP parser tests for a successful `list_toolsets` tool result and a malformed/error result.
 - [x] Extend `Test-UnrealMcp.ps1` after `initialize` and `tools/list` to call the advertised `list_toolsets` meta-tool, sort its returned names, and store the complete official inventory in the evidence JSON without assuming a fixed count.
 - [x] Implement `Test-AgentRunConfiguration.ps1` to verify the manifest task/configuration, canonical prompt hash, model/reasoning fields, public Skill hash set or no-Skill absence, MCP URL, tool inventory evidence, and zero initial manual edits.
-- [x] Add fixture tests for all three configurations and expect explicit `PASS`/`FAIL` JSON rather than inferred success.
+- [x] Add fixture tests for both configurations and expect explicit `PASS`/`FAIL` JSON rather than inferred success.
 - [x] Against a running clean editor, capture `.local/verification/epic-alltoolsets-mcp.json`; verify only the three meta-tools appear at top level and the dynamic inventory is non-empty.
 - [ ] Start one non-scored Codex preflight per public configuration and retain proof that the prompt-only run loaded no project Unreal Skill while the public-Skill run discovered both pinned bundles.
 - [x] Prepare the exact Task 12 path set for review; do not commit without explicit approval.
@@ -402,7 +403,7 @@ $forbiddenPublicSkillPatterns = @(
 - Modify: `tests/benchmark_scripts.tests.ps1`
 
 - [x] Add failing schema tests for task/configuration identity, score dimensions totaling 100, hard-gate outcomes, elapsed time, cost, interventions, package result, prompt hash, system/Skill provenance, and evidence references.
-- [x] Define the result schema so public configurations may link full traces while `seele-agent-system` accepts only sanitised approved evidence and rejects local paths, secrets, company source paths, embedded private prompts, or raw private logs.
+- [x] Define the result schema so both configurations accept only allowlisted, sanitised evidence and reject traces, local paths, secrets, private source paths, embedded private prompts, or raw logs.
 - [x] Implement `Test-RunResult.ps1` to validate one result JSON, recompute its score total, check evidence paths stay under the selected result directory, and reject unapproved absolute paths or secret-like values.
 - [x] Keep `results/README.md` to one short publication contract: directory naming, required schema validation command, failure retention, media policy, and company-approval requirement. Do not split result documentation further.
 - [x] Update repository validation to scan every committed result and fail closed on malformed or private content.

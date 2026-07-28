@@ -28,12 +28,15 @@
       "id": "epic-open-ecosystem",
       "mcp": "frozen public UE 5.8 open ecosystem",
       "skill": "public-unreal-game-builder-v1",
+      "asset_access": "shared-private-equal-access",
+      "evidence_policy": "sanitised-shared-private-assets",
       "lock": "../configurations/epic-open-ecosystem-v0.1.json"
     },
     {
       "id": "seele-agent-system",
       "mcp": "private professional Unreal system",
       "skill": "private professional Skill system",
+      "asset_access": "shared-private-equal-access",
       "evidence_policy": "sanitised-private-system"
     }
   ]

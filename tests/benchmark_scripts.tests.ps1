@@ -164,6 +164,45 @@ Assert-True (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'skills/unreal-le
 foreach ($skillName in $expectedRuntimeSkills) {
     Assert-True (Test-Path -LiteralPath (Join-Path $repoRoot "skills/$skillName/SKILL.md") -PathType Leaf) "Runtime Skill exists: $skillName"
 }
+$authoringPlaybooks = [ordered]@{
+    'unreal-player-controls' = 'snippets/physical-input-smoke.md'
+    'unreal-objectives-interactions' = 'snippets/objective-runtime-probe.md'
+    'unreal-level-design' = 'snippets/critical-path-probe.md'
+    'unreal-gameplay-framework' = 'snippets/framework-owner-probe.md'
+    'unreal-terrain-pcg' = 'snippets/terrain-readback-probe.md'
+    'unreal-world-composition' = 'snippets/world-pass-probe.md'
+}
+foreach ($authoringSkill in $authoringPlaybooks.Keys) {
+    $skillRoot = Join-Path $repoRoot "skills/$authoringSkill"
+    $skillEntry = Get-Content -Raw -LiteralPath (Join-Path $skillRoot 'SKILL.md')
+    $playbookPath = Join-Path $skillRoot 'references/public-mcp-playbook.md'
+    $snippetRelativePath = $authoringPlaybooks[$authoringSkill]
+    $snippetPath = Join-Path $skillRoot $snippetRelativePath
+
+    Assert-True (Test-Path -LiteralPath $playbookPath -PathType Leaf) "$authoringSkill ships a public MCP authoring playbook"
+    Assert-True (Test-Path -LiteralPath $snippetPath -PathType Leaf) "$authoringSkill ships its reusable runtime/readback probe"
+    Assert-True $skillEntry.Contains('references/public-mcp-playbook.md', [System.StringComparison]::Ordinal) "$authoringSkill routes authoring work to the public MCP playbook"
+    Assert-True $skillEntry.Contains($snippetRelativePath, [System.StringComparison]::Ordinal) "$authoringSkill routes verification to its reusable probe"
+
+    if (Test-Path -LiteralPath $playbookPath -PathType Leaf) {
+        $playbook = Get-Content -Raw -LiteralPath $playbookPath
+        foreach ($requiredPlaybookToken in @(
+            'Toolset search terms',
+            'Applicable public MCPs',
+            'Mutation sequence',
+            'Readback',
+            'C++ fallback',
+            'Blueprint fallback',
+            'Audited Python fallback',
+            'list_toolsets',
+            'describe_toolset',
+            'call_tool',
+            $snippetRelativePath
+        )) {
+            Assert-True $playbook.Contains($requiredPlaybookToken, [System.StringComparison]::OrdinalIgnoreCase) "$authoringSkill playbook covers $requiredPlaybookToken"
+        }
+    }
+}
 $builderText = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'skills/unreal-game-builder/SKILL.md')
 foreach ($companionSkill in @($expectedRuntimeSkills | Where-Object { $_ -notin @('epic-unreal-mcp', 'unreal-game-builder') })) {
     Assert-True $builderText.Contains($companionSkill, [System.StringComparison]::Ordinal) "Game builder routes to $companionSkill"
@@ -301,9 +340,8 @@ Assert-Equal $manifest.infrastructure_interventions 0 'Infrastructure interventi
 Assert-Throws {
     New-BenchmarkRunManifest -BenchmarkId 'arena-bot-v0.1' -RunId 'bad id' -ConfigurationId 'epic-open-ecosystem' -AgentHarness 'x' -Model 'y' -Reasoning 'high' -PromptSha256 ('a' * 64) -RepositoryCommit ('b' * 40) -WallClockMinutes 120 -MaxApiCostUsd 30 -SkillCommit ('c' * 40)
 } 'Run IDs with spaces are rejected'
-Assert-Throws {
-    New-BenchmarkRunManifest -BenchmarkId 'arena-bot-v0.1' -RunId 'private-test-r01' -ConfigurationId 'seele-agent-system' -AgentHarness 'seele-agent' -Model 'test/model' -Reasoning 'high' -PromptSha256 ('a' * 64) -RepositoryCommit ('b' * 40) -WallClockMinutes 120 -MaxApiCostUsd 30
-} 'Private-system manifests require an opaque system version' '*SystemVersion*'
+$privateManifestFixture = New-BenchmarkRunManifest -BenchmarkId 'arena-bot-v0.1' -RunId 'private-test-r01' -ConfigurationId 'seele-agent-system' -AgentHarness 'seele-agent' -Model 'test/model' -Reasoning 'high' -PromptSha256 ('a' * 64) -RepositoryCommit ('b' * 40) -WallClockMinutes 120 -MaxApiCostUsd 30
+Assert-Equal $privateManifestFixture.evidence_policy 'sanitised-private-system' 'Private-system manifests use sanitised publication evidence'
 
 $sse = "event: message`ndata: {`"jsonrpc`":`"2.0`",`"id`":1,`"result`":{`"tools`":[]}}`n`n"
 $parsed = ConvertFrom-McpResponseBody -Body $sse
@@ -458,6 +496,13 @@ try {
         $publicRunRoot = $runRoot
         $publicOverlayNames = @(Get-ChildItem -LiteralPath (Join-Path $runRoot 'project/.agents/skills') -Directory | Select-Object -ExpandProperty Name | Sort-Object)
         Assert-Equal ($publicOverlayNames -join ',') (($expectedRuntimeSkills | Sort-Object) -join ',') 'Public runs copy exactly the frozen public Skill suite'
+        $publicAgentInstructionsPath = Join-Path $runRoot 'project/AGENTS.md'
+        Assert-True (Test-Path -LiteralPath $publicAgentInstructionsPath -PathType Leaf) 'Public runs install root AGENTS.md instructions for Skill discovery and routing'
+        $publicAgentInstructions = Get-Content -Raw -LiteralPath $publicAgentInstructionsPath
+        Assert-True $publicAgentInstructions.Contains('unreal-game-builder', [System.StringComparison]::Ordinal) 'Public Agent instructions require the game-builder entry Skill'
+        Assert-True $publicAgentInstructions.Contains('unreal-player-controls', [System.StringComparison]::Ordinal) 'Public Agent instructions route physical input work to player controls'
+        Assert-True $publicAgentInstructions.Contains('list_toolsets', [System.StringComparison]::Ordinal) 'Public Agent instructions begin MCP work with live Toolset discovery'
+        Assert-True $publicAgentInstructions.Contains('references/public-mcp-playbook.md', [System.StringComparison]::Ordinal) 'Public Agent instructions require executable authoring playbooks before domain mutation'
         Assert-True (@($publicManifest.skill_files).Count -ge 10) 'Public runs record every copied Skill and provenance file hash'
         Assert-Equal $publicManifest.epic_upstream_commit '766fb42370d9e251f7524fffb12cfdbc5b11a426' 'Public runs record the Epic upstream commit'
         Assert-Equal $publicManifest.public_skill_suite 'public-unreal-game-builder-v1' 'Public runs record the frozen public suite ID'
@@ -506,7 +551,6 @@ try {
             -Json) | ConvertFrom-Json
         $privateManifest = Get-Content -Raw -LiteralPath $privateRun.manifest | ConvertFrom-Json
         Assert-Equal $privateManifest.evidence_policy 'sanitised-private-system' 'Private runs freeze the sanitised evidence policy'
-        Assert-Equal $privateManifest.system_version 'current' 'Private runs default to the current available system without extra setup'
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $privateRunRoot 'project/.agents/skills') -PathType Container)) 'Private runs copy no company Skill files'
         Assert-Equal $runManifest.prompt_sha256 $privateManifest.prompt_sha256 'Prompt hash matches between public and private runs'
         $runConfigurationScript = Join-Path $repoRoot 'scripts/Test-AgentRunConfiguration.ps1'
@@ -516,6 +560,11 @@ try {
             $configurationReport = (& $runConfigurationScript -RunRoot $fixtureRunRoot -Json) | ConvertFrom-Json
             Assert-True $configurationReport.passed "Run configuration passes for $($configurationReport.configuration_id)"
         }
+        $originalPublicAgentInstructions = Get-Content -Raw -LiteralPath $publicAgentInstructionsPath
+        "${originalPublicAgentInstructions}`nmutation" | Set-Content -LiteralPath $publicAgentInstructionsPath -Encoding utf8NoBOM
+        $mutatedAgentReport = (& $runConfigurationScript -RunRoot $runRoot -Json) | ConvertFrom-Json
+        Assert-True (-not $mutatedAgentReport.passed) 'Run configuration rejects mutated public AGENTS.md instructions'
+        [System.IO.File]::WriteAllText($publicAgentInstructionsPath, $originalPublicAgentInstructions, [System.Text.UTF8Encoding]::new($false))
 
         $resultValidator = Join-Path $repoRoot 'scripts/Test-RunResult.ps1'
         $resultFixtureRoot = Join-Path (Split-Path -Parent $bootstrapDestination) 'result-fixtures'
@@ -554,7 +603,7 @@ try {
             run_id = 'epic-open-ecosystem-test-r01'
             configuration_id = 'epic-open-ecosystem'
             status = 'completed'
-            evidence_policy = 'full-public'
+            evidence_policy = 'sanitised-shared-private-assets'
             score = $scoreFixture
             hard_gates = $gateFixture
             metrics = $metricsFixture
@@ -567,7 +616,7 @@ try {
                 epic_upstream_commit = '766fb42370d9e251f7524fffb12cfdbc5b11a426'
                 ecosystem_lock_sha256 = (Get-FileHash -LiteralPath $ecosystemLockPath -Algorithm SHA256).Hash.ToLowerInvariant()
             }
-            evidence = @([ordered]@{ type = 'trace'; path = 'evidence/summary.txt' })
+            evidence = @([ordered]@{ type = 'test_report'; path = 'evidence/summary.txt' })
         }
         $publicResultPath = Join-Path $publicResultRoot 'result.json'
         $publicResult | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $publicResultPath -Encoding utf8NoBOM
@@ -581,8 +630,7 @@ try {
         $privateResult.provenance.Remove('skill_commit')
         $privateResult.provenance.Remove('epic_upstream_commit')
         $privateResult.provenance.Remove('ecosystem_lock_sha256')
-        $privateResult.provenance.system_version = 'approved-opaque-v1'
-        $privateResult.evidence[0].type = 'log'
+        $privateResult.evidence[0].type = 'sanitised_log'
         $privateResultPath = Join-Path $privateResultRoot 'result.json'
         $privateResult | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $privateResultPath -Encoding utf8NoBOM
         $null = & pwsh -NoProfile -File $resultValidator -Path $privateResultPath -Json 2>&1
@@ -596,11 +644,25 @@ try {
         Assert-True ($LASTEXITCODE -ne 0) 'A mismatched score total is rejected'
 
         $leakedPath = ($publicResult | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable)
-        $leakedPath.evidence[0].path = 'C:\\private\\raw.log'
+        $leakedPath.evidence[0].path = [char]67 + [char]58 + [char]92 + 'private' + [char]92 + 'raw.log'
         $leakedPathPath = Join-Path $publicResultRoot 'leaked-path.json'
         $leakedPath | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $leakedPathPath -Encoding utf8NoBOM
         $null = & pwsh -NoProfile -File $resultValidator -Path $leakedPathPath -Json 2>&1
         Assert-True ($LASTEXITCODE -ne 0) 'An absolute private evidence path is rejected'
+
+        $rawTrace = ($publicResult | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable)
+        $rawTrace.evidence[0].type = 'trace'
+        $rawTracePath = Join-Path $publicResultRoot 'raw-trace.json'
+        $rawTrace | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $rawTracePath -Encoding utf8NoBOM
+        $null = & pwsh -NoProfile -File $resultValidator -Path $rawTracePath -Json 2>&1
+        Assert-True ($LASTEXITCODE -ne 0) 'Raw Agent trace evidence is rejected for every configuration'
+
+        $privateEvidenceLeak = 'internal source path ' + [char]67 + [char]58 + [char]92 + 'private-company' + [char]92 + 'plugin-source'
+        $privateEvidenceLeak | Set-Content -LiteralPath (Join-Path $publicResultRoot 'evidence/summary.txt') -Encoding utf8NoBOM
+        $null = & pwsh -NoProfile -File $resultValidator -Path $publicResultPath -Json 2>&1
+        Assert-True ($LASTEXITCODE -ne 0) 'Private implementation terms inside referenced evidence are rejected'
+        'sanitised fixture evidence' | Set-Content -LiteralPath (Join-Path $publicResultRoot 'evidence/summary.txt') -Encoding utf8NoBOM
+
         Assert-Throws {
             & $newRunScript -BenchmarkId 'arena-bot-v0.1' -RunId $runId -ConfigurationId 'epic-open-ecosystem' -AgentHarness 'codex' -Model 'test/model' -Reasoning 'high' -SkillCommit ('c' * 40) -BaselineProject $bootstrapDestination -Destination $runRoot -Json
         } 'Run creation refuses to overwrite an existing run'

@@ -5,7 +5,7 @@ description: Use when an Unreal Engine game needs interactable objects, objectiv
 
 # Unreal Objectives and Interactions
 
-Model progression as explicit authoritative transitions. Read `references/state-transitions-and-reset.md` and fill `assets/templates/objective-state-table.md` before wiring a multi-step objective.
+Model progression as explicit authoritative transitions. Read `references/state-transitions-and-reset.md`, execute `references/public-mcp-playbook.md`, fill `assets/templates/objective-state-table.md`, and adapt `snippets/objective-runtime-probe.md` before wiring a multi-step objective.
 
 1. Define observable start, progress, completion, failure, and restart outcomes.
 2. Choose one owner for each objective and interaction state; keep prompts and HUD as projections.

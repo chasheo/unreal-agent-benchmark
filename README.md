@@ -40,12 +40,20 @@ Scores belong to the complete **model + Agent + MCP + Skill** configuration. The
 
 ## Comparison design
 
-Each task starts from the same clean Unreal Engine `5.8.0` Third Person Blueprint project. Prompt bytes, starting assets, model conditions, reasoning mode, time budget, cost budget, manual-edit policy, and rubric are frozen within each comparison.
+Each task starts from the same clean Unreal Engine `5.8.0` Third Person Blueprint project. Prompt bytes, starting project, model conditions, reasoning mode, time budget, cost budget, manual-edit policy, shared asset access, and rubric are frozen within each comparison.
 
 | Configuration | System under test | Published evidence |
 | --- | --- | --- |
-| `epic-open-ecosystem` | Codex + accepted public UE 5.8 MCP/CLI ecosystem + public Unreal Skill suite | Full public configuration, Skill, trace, and evidence |
+| `epic-open-ecosystem` | Codex + accepted public UE 5.8 MCP/CLI ecosystem + public Unreal Skill suite + shared private asset access | Public toolchain and Skills; sanitised result evidence |
 | `seele-agent-system` | SEELE Agent + its Unreal production system | Approved sanitised evidence only |
+
+### Shared asset access and confidentiality
+
+Both configurations receive identical access to a private asset retrieval capability provided by SeeleAI. Its implementation, internal metadata, and operational details are confidential and excluded from this repository.
+
+The shared capability may supply source assets such as models, materials, textures, vegetation, buildings, props, characters, animation, audio, VFX, and UI media. It may not supply a completed benchmark level, implemented gameplay loop, task-specific answer pack, or complete game. Asset discovery, selection, import, adaptation, placement, and integration remain part of the timed run and therefore part of the systems comparison.
+
+To experience SeeleAI's Unreal game-creation system, visit the [official Unreal game creation page](https://www.seeles.ai/features/create/unreal-game).
 
 The first release contains one run per task/configuration cell—six runs in total. It is a transparent multi-task comparison, not a statistically stable leaderboard.
 
@@ -80,6 +88,8 @@ A valid completion claim requires direct evidence for six gates:
 6. packaged smoke test.
 
 Failed and incomplete runs remain visible. A screenshot, an editor asset, or a successful package command alone does not prove a playable result.
+
+Published evidence follows a strict allowlist: final screenshots and videos, gameplay acceptance results, compile/PIE/save-reopen/package conclusions, aggregate timing and asset-count statistics, and sanitised failure summaries. Raw Agent traces, complete terminal logs, Skill-loading records, asset-service responses, internal paths, endpoints, identifiers, download URLs, private source, and private-system hashes or versions are not published.
 
 ## Frozen public UE 5.8 ecosystem
 
@@ -164,10 +174,10 @@ pwsh -NoProfile -File ./scripts/New-BenchmarkRun.ps1 `
   -AgentHarness codex `
   -Model provider/model-id `
   -Reasoning high `
-  -SkillCommit <full-public-suite-commit>
+  -SkillCommit <public-suite-commit>
 ```
 
-Every run gets an independent project, exact `prompt.md`, evidence directory, and frozen `run-manifest.json`.
+Every run gets an independent project, exact `prompt.md`, evidence directory, and frozen `run-manifest.json`. Public-ecosystem runs also receive a frozen project-root `AGENTS.md` that makes the copied Skill suite discoverable, routes implementation work to the admitted public MCP/CLI layers, and requires implementation artifacts before completion evidence.
 
 Install the project plugins already admitted by the UE 5.8 Canary into the fresh run:
 
@@ -192,7 +202,7 @@ pwsh -NoProfile -File ./scripts/Test-AgentRunConfiguration.ps1 `
   -RunRoot ".local/runs/$runId"
 ```
 
-Give the Agent the generated prompt without implementation hints. Retain the complete timeline, failures, retries, cost, intervention record, PIE evidence, save/reopen evidence, package log, and packaged smoke test.
+Run the public Agent with the generated project as its working directory, then give it the generated prompt without task-specific implementation hints. The project-root `AGENTS.md` supplies configuration-level identity, Skill and tool routing equally for every task in that configuration. Keep the complete evaluation record only in the controlled local run workspace. Publish only the allowlisted, sanitised evidence described above.
 
 ## Publish a result
 
@@ -232,7 +242,7 @@ docs/plans/    Benchmark design and implementation plan
 
 ## Project and intellectual-property boundary
 
-This is a personal benchmark repository, not an official SEELE AI product repository. It may contain original benchmark automation, public task contracts, public Skills, licences, schemas, and approved result evidence. It must not contain employer source code, company Skill text, private MCP schemas, private prompts or logs, proprietary projects, unpublished assets, Unreal template content, plugin binaries, unlicensed Fab content, or credentials.
+This is a personal benchmark repository, not an official SEELE AI product repository. It may contain original benchmark automation, public task contracts, public Skills, licences, schemas, and approved sanitised result evidence. It must not contain employer source code, company Skill names or text, private MCP schemas, private prompts or raw logs, proprietary projects, unpublished assets, internal paths or service details, private-system hashes or versions, Unreal template content, plugin binaries, unlicensed Fab content, or credentials.
 
 SEELE Agent execution, company-result media, branding claims, and non-public system details require separate company approval.
 

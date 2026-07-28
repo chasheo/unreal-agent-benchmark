@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $schemaPath = Join-Path $repoRoot 'schemas/run-result.schema.json'
 $errors = [System.Collections.Generic.List[string]]::new()
+$publishedTextEvidence = [System.Collections.Generic.List[object]]::new()
 
 function Add-ResultError {
     param([Parameter(Mandatory)][string]$Message)
@@ -60,6 +61,23 @@ if ($null -ne $result) {
         }
         if (-not (Test-Path -LiteralPath $evidenceFullPath -PathType Leaf)) {
             Add-ResultError "Referenced evidence file is missing: $($evidence.path)"
+            continue
+        }
+        if ($evidence.type -notin @('screenshot', 'video')) {
+            $evidenceFile = Get-Item -LiteralPath $evidenceFullPath
+            if ($evidenceFile.Length -gt 5MB) {
+                Add-ResultError "Published text evidence exceeds the 5 MB sanitised-evidence limit: $($evidence.path)"
+                continue
+            }
+            try {
+                $publishedTextEvidence.Add([pscustomobject]@{
+                    path = $evidence.path
+                    content = [System.IO.File]::ReadAllText($evidenceFullPath)
+                })
+            }
+            catch {
+                Add-ResultError "Published text evidence cannot be inspected as text: $($evidence.path)"
+            }
         }
     }
 }
@@ -67,12 +85,18 @@ if ($null -ne $result) {
 $forbiddenPatterns = @(
     '(?i)(?:^|["''\s])(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)',
     '(?i)\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{12,}|github_pat_[A-Za-z0-9_]{12,})\b',
-    '(?i)MCPUnrealProject|skills-server|SeeleShooter|UnrealMCP[\\/]Source',
+    '(?i)(?:^|[\\/])\.claude[\\/]skills[\\/]|(?:^|[\\/])Plugins[\\/][^\\/]+[\\/]Source[\\/]',
+    '(?i)/(?:app/)?(?:inner|private|internal)[-_]?api/',
     '(?i)"(?:api[_-]?key|access[_-]?token|secret)"\s*:\s*"[^"\s]+"'
 )
 foreach ($pattern in $forbiddenPatterns) {
     if ($raw -match $pattern) {
         Add-ResultError "Run result contains a forbidden local, secret-like, or private-source value matching: $pattern"
+    }
+    foreach ($publishedEvidence in $publishedTextEvidence) {
+        if ($publishedEvidence.content -match $pattern) {
+            Add-ResultError "Published evidence contains a forbidden local, secret-like, or private-source value: $($publishedEvidence.path)"
+        }
     }
 }
 

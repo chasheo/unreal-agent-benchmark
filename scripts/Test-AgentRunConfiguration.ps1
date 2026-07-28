@@ -19,6 +19,7 @@ $publicSkillEntries = @($publicSuite.runtime_skills)
 $ecosystemLockPath = Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem-v0.1.json'
 $ecosystemLock = Get-Content -Raw -LiteralPath $ecosystemLockPath | ConvertFrom-Json
 $ecosystemLockSha256 = (Get-FileHash -LiteralPath $ecosystemLockPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$publicAgentInstructionsSource = Join-Path $repoRoot 'benchmark/configurations/epic-open-ecosystem.AGENTS.md'
 
 function Add-ConfigurationError {
     param([Parameter(Mandatory)][string]$Message)
@@ -70,11 +71,27 @@ if ($null -ne $manifest) {
 
     $skillRoot = Join-Path $projectRoot '.agents/skills'
     if ($manifest.configuration_id -eq 'epic-open-ecosystem') {
+        if ($manifest.evidence_policy -ne 'sanitised-shared-private-assets') { Add-ConfigurationError 'Public-ecosystem evidence policy is not sanitised-shared-private-assets.' }
         if ($manifest.skill_commit -notmatch '^[a-f0-9]{40}$') { Add-ConfigurationError 'Public Skill repository commit is missing or malformed.' }
         if ($manifest.epic_upstream_commit -ne '766fb42370d9e251f7524fffb12cfdbc5b11a426') { Add-ConfigurationError 'Epic upstream Skill commit is not the frozen revision.' }
         if ($manifest.public_skill_suite -ne $publicSuite.suite_id) { Add-ConfigurationError 'Public Skill suite ID does not match the frozen manifest.' }
         if ($manifest.ecosystem_lock.id -ne $ecosystemLock.lock_id) { Add-ConfigurationError 'Open-ecosystem lock ID does not match the frozen manifest.' }
         if ($manifest.ecosystem_lock.sha256 -ne $ecosystemLockSha256) { Add-ConfigurationError 'Open-ecosystem lock hash does not match the frozen manifest.' }
+        $projectAgentInstructions = Join-Path $projectRoot 'AGENTS.md'
+        if (-not (Test-Path -LiteralPath $publicAgentInstructionsSource -PathType Leaf)) {
+            Add-ConfigurationError 'Public Agent instruction source is missing.'
+        }
+        elseif (-not (Test-Path -LiteralPath $projectAgentInstructions -PathType Leaf)) {
+            Add-ConfigurationError 'Public run project is missing root AGENTS.md instructions.'
+        }
+        else {
+            $expectedAgentInstructionsHash = (Get-FileHash -LiteralPath $publicAgentInstructionsSource -Algorithm SHA256).Hash.ToLowerInvariant()
+            $actualAgentInstructionsHash = (Get-FileHash -LiteralPath $projectAgentInstructions -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actualAgentInstructionsHash -ne $expectedAgentInstructionsHash) { Add-ConfigurationError 'Public run AGENTS.md differs from the frozen configuration instructions.' }
+            if ($manifest.agent_instructions.path -ne 'project/AGENTS.md') { Add-ConfigurationError 'Run manifest does not identify the project Agent instructions.' }
+            if ($manifest.agent_instructions.source -ne 'benchmark/configurations/epic-open-ecosystem.AGENTS.md') { Add-ConfigurationError 'Run manifest identifies the wrong Agent instruction source.' }
+            if ($manifest.agent_instructions.sha256 -ne $expectedAgentInstructionsHash) { Add-ConfigurationError 'Run manifest Agent instruction hash is stale.' }
+        }
         $runDescriptor = Get-Content -Raw -LiteralPath $manifest.project_descriptor | ConvertFrom-Json
         $requiredProjectPlugins = @($ecosystemLock.project_plugins | Sort-Object)
         $enabledProjectPlugins = @($runDescriptor.Plugins | Where-Object Enabled -eq $true | Select-Object -ExpandProperty Name | Sort-Object)
@@ -126,7 +143,6 @@ if ($null -ne $manifest) {
         if (($actual -join "`n") -ne ($frozen -join "`n")) { Add-ConfigurationError 'Public Skill overlay differs from public-suite.json.' }
     }
     elseif ($manifest.configuration_id -eq 'seele-agent-system') {
-        if ([string]::IsNullOrWhiteSpace($manifest.system_version)) { Add-ConfigurationError 'Private-system run is missing its opaque system version.' }
         if ($manifest.evidence_policy -ne 'sanitised-private-system') { Add-ConfigurationError 'Private-system evidence policy is not sanitised-private-system.' }
         if ($null -ne $manifest.public_skill_suite) { Add-ConfigurationError 'Private-system run declares a public Skill suite.' }
         if (Test-Path -LiteralPath $skillRoot -PathType Container) { Add-ConfigurationError 'Private-system run contains a copied project Skill directory.' }

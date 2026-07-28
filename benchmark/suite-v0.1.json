@@ -30,7 +30,8 @@
       "agent": "Codex",
       "mcp": "frozen-public-ue58-ecosystem",
       "skill_policy": "pinned-public-skills",
-      "evidence_policy": "full-public",
+      "asset_access": "shared-private-equal-access",
+      "evidence_policy": "sanitised-shared-private-assets",
       "lock": "benchmark/configurations/epic-open-ecosystem-v0.1.json"
     },
     {
@@ -38,6 +39,7 @@
       "agent": "Seele Agent",
       "mcp": "private-professional-system",
       "skill_policy": "private-professional-system",
+      "asset_access": "shared-private-equal-access",
       "evidence_policy": "sanitised-private-system"
     }
   ],
@@ -46,6 +48,8 @@
     "infrastructure_restart_limit": 1,
     "failed_runs_retained": true,
     "canonical_prompt_identical_within_task": true,
-    "same_starting_project_within_task": true
+    "same_starting_project_within_task": true,
+    "same_private_asset_access_within_task": true,
+    "task_solution_assets_prohibited": true
   }
 }

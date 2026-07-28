@@ -14,20 +14,20 @@
           "sha256": "5b337be051359edcdec510103aee15f5f870efb38b6d42eecd685dc3582314a6"
         },
         {
-          "path": "SKILL.md",
-          "sha256": "65ab93bc2501c93d348ff6327fbfb98cb86298f890650fd6d839d3160622672a"
-        },
-        {
-          "path": "upstream.json",
-          "sha256": "1378de844f289590ce5b85595db9723b2a003740ba8fa5ff54d9fdf56e45d2fa"
-        },
-        {
           "path": "references/operations.md",
           "sha256": "437a26bc88a19bbc123055494f1daeccfea7192071dd73eac49fadc550a71e86"
         },
         {
           "path": "references/setup.md",
           "sha256": "17f59da5582c472bc7a0b19bf33434cfae8831ef6c705c0665846fc464af8f24"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "65ab93bc2501c93d348ff6327fbfb98cb86298f890650fd6d839d3160622672a"
+        },
+        {
+          "path": "upstream.json",
+          "sha256": "1378de844f289590ce5b85595db9723b2a003740ba8fa5ff54d9fdf56e45d2fa"
         }
       ]
     },
@@ -37,10 +37,6 @@
       "path": "skills/unreal-game-builder",
       "origin": "independent",
       "files": [
-        {
-          "path": "SKILL.md",
-          "sha256": "65268cb58114ea92ada1db50ec0f92618a075e395d2b7732ed1cd33a203cbf0e"
-        },
         {
           "path": "assets/templates/build-ledger.md",
           "sha256": "cf2d8fc3f973759c702eacc4d2ac268165e3d943fd1cfe2cd5aa42042dab4d98"
@@ -60,6 +56,10 @@
         {
           "path": "scripts/New-UnrealGamePlan.ps1",
           "sha256": "32298619ed3702f5295dfefe0fd2dc243feb6ff8e34f391d0a107a235eb632f3"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "65268cb58114ea92ada1db50ec0f92618a075e395d2b7732ed1cd33a203cbf0e"
         }
       ]
     },
@@ -69,10 +69,6 @@
       "path": "skills/unreal-project-context",
       "origin": "independent",
       "files": [
-        {
-          "path": "SKILL.md",
-          "sha256": "3d53cf22de10195819726c9417247e94990b5d1be311fcdb6f5ea9ae585e8a08"
-        },
         {
           "path": "assets/templates/context-report.json",
           "sha256": "801f72f7194beafe225605c19fa0b9b307b7a36912a72bc96389e6fd6d4a593b"
@@ -84,6 +80,10 @@
         {
           "path": "scripts/Scan-UnrealProject.ps1",
           "sha256": "27520402a534c7d8ccd84bf75092b58b3950451df52268fc298a10eb5ee2155c"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "3d53cf22de10195819726c9417247e94990b5d1be311fcdb6f5ea9ae585e8a08"
         }
       ]
     },
@@ -94,16 +94,16 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "74bfbf5b3923b53e553ceaa659dfe9c1811d942883cc9c72cd9c7eaa6adc9908"
-        },
-        {
           "path": "assets/templates/asset-plan.md",
           "sha256": "61fa277c7e3a667fef56a8c526c5e40e1c6ce43e612e4d812ed1dda1dfcec9e3"
         },
         {
           "path": "references/asset-selection-and-dependencies.md",
           "sha256": "d4d0445c431c36c9f6a99bd98276c362081cc44e6e77ea0a8359324a2852b0d3"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "74bfbf5b3923b53e553ceaa659dfe9c1811d942883cc9c72cd9c7eaa6adc9908"
         }
       ]
     },
@@ -114,16 +114,16 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "c0abeab98173407490deca96af47bff46c78612a868cb2d7610109534f4f5c84"
-        },
-        {
           "path": "references/blueprint-graph-patterns.md",
           "sha256": "372cd8c7e8a935713fddd6cd991a5ee50849d47ff1978539d70c1bd99b031f51"
         },
         {
           "path": "references/cpp-module-and-build.md",
           "sha256": "46e4858af680818a003c33c45c779c8183af70701d92b35de258c78c2206c3f8"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "c0abeab98173407490deca96af47bff46c78612a868cb2d7610109534f4f5c84"
         },
         {
           "path": "snippets/ownership-component-pattern.md",
@@ -138,16 +138,24 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "0dadb5ccc509fb5896a21d1c0f4e7afb936307c565bb7a2b1fc311d87cbc298c"
-        },
-        {
           "path": "assets/templates/framework-contract.md",
           "sha256": "2c8e0646b94d2ebc16a5a1c4f17e5783745a4c9efa4eeca55aec199450a0b159"
         },
         {
           "path": "references/framework-ownership.md",
           "sha256": "4b69ed25f69aa42476780197b35030d2b17dbb67224a68ee843f7e1835e6a4cf"
+        },
+        {
+          "path": "references/public-mcp-playbook.md",
+          "sha256": "3cddbd779c34226430b4e5e34c3b7731240c4ffa2b59454008bea339e93e584c"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "6ac0994398fd65147e9f516f1ebe8afd3f5676272557199cfa4b3e0b08a83164"
+        },
+        {
+          "path": "snippets/framework-owner-probe.md",
+          "sha256": "21d1cbcd86b5d971cdd818a0b73680331d3d291ecd30a8cceb1e1fdfdefac5a7"
         }
       ]
     },
@@ -158,16 +166,24 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "db527f048cb33918a5f2dfeaf005231e05f40f8329443140cadd3f25f42c4edf"
-        },
-        {
           "path": "references/enhanced-input-and-possession.md",
           "sha256": "1b13cb5bc1392e0fbf5a3f1daed465ebfedc62f0b175fe30b33777ed9c866b6e"
         },
         {
+          "path": "references/public-mcp-playbook.md",
+          "sha256": "b66c907306e4fc31f8906f02e54a8aa0888b24d8aee7b7969790f06d1fbac514"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "d666cda67516f864a9bab6c44eb136a7c18df0e52ffa9b63e17f16d963603777"
+        },
+        {
           "path": "snippets/input-contract.md",
           "sha256": "7845a9941001d7ce6dbd7053a312c5c2bc06950a2d750b005d7abd12094b058a"
+        },
+        {
+          "path": "snippets/physical-input-smoke.md",
+          "sha256": "e93de72f0c4dae799ed8b825ab752773707f719e0ceb4d5ab6f912586ecd3dc4"
         }
       ]
     },
@@ -178,16 +194,24 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "185839f412044b4ad9ef6ba0bb346cf98e33c16cea9698ec83ad23ad4f703faf"
-        },
-        {
           "path": "assets/templates/objective-state-table.md",
           "sha256": "1e0268106aa91bbffb5fd9ec9fa1a2d2409d0244f5c799bbe663cf02c1113925"
         },
         {
+          "path": "references/public-mcp-playbook.md",
+          "sha256": "7d250d6aec8b8b1d740bda53afff5ba587d6f410967d65195dfaacf637a1ac23"
+        },
+        {
           "path": "references/state-transitions-and-reset.md",
           "sha256": "5507b05e52717ec45f177607a8ae4fd4f7ee00d78603556754f002d2f73eccf3"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "b5b252e290c6fba6cb3ec60236620c7810f046a223ca8f0f07f876a0edf312e7"
+        },
+        {
+          "path": "snippets/objective-runtime-probe.md",
+          "sha256": "ea04eb811fc27bdda12abc8c42e4ba8f5357be20799999e65e43f122bf105f64"
         }
       ]
     },
@@ -197,10 +221,6 @@
       "path": "skills/unreal-level-design",
       "origin": "independent",
       "files": [
-        {
-          "path": "SKILL.md",
-          "sha256": "332b1e1ecf6d412da669a22cc4cf8ef8e49ac19ba2101ac01014bf5364f6a2e9"
-        },
         {
           "path": "assets/templates/level-brief.md",
           "sha256": "600966fb1574c89b74aff590b97407431c8ec0e666ab15911975a493c3fa4f01"
@@ -212,6 +232,18 @@
         {
           "path": "references/player-metrics-and-critical-path.md",
           "sha256": "165869f4aa53b2498e9d838ea056e052eddf84b72977328eb84885d272e29234"
+        },
+        {
+          "path": "references/public-mcp-playbook.md",
+          "sha256": "d3126a96a555bd5f548d8f0c8fdfdbf19c1a8e48fe844beffce0ae13c432b507"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "cf39455aad098656f42cb8c53212dcb89fff499a5651b358201b7479cf47df60"
+        },
+        {
+          "path": "snippets/critical-path-probe.md",
+          "sha256": "90b63193bf79c75681f1419f8e3490b6dbf8728a11cd3a2b3cf0e49065a289b6"
         }
       ]
     },
@@ -221,10 +253,6 @@
       "path": "skills/unreal-terrain-pcg",
       "origin": "independent",
       "files": [
-        {
-          "path": "SKILL.md",
-          "sha256": "d19e46ed28206006ef80ab0df5e8051ffc72e59f0058b1a573caf6aa4c5d13fb"
-        },
         {
           "path": "assets/templates/terrain-plan.md",
           "sha256": "825076b6103e225bb24b83377427a5f6b463dc1b0175b23e29e8933bddba7515"
@@ -236,6 +264,18 @@
         {
           "path": "references/pcg-and-procedural-layout.md",
           "sha256": "6320ee4f0495aec27c008ada5c8f750551fb58964020b433de43b10783ed58bd"
+        },
+        {
+          "path": "references/public-mcp-playbook.md",
+          "sha256": "31af7c712fa5d195d4a59b9b936c05a21e09fd6aed37b4568ef7f24bfbc7a42c"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "b93d68796dd296924cc929a086c2f56e0d274b68333d4afff6ce698b2c74323c"
+        },
+        {
+          "path": "snippets/terrain-readback-probe.md",
+          "sha256": "d046b264cd487ed9f35eaa8b77a1983dd8952021054c73f396f27ec0af723277"
         }
       ]
     },
@@ -246,12 +286,12 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "c28cb73e7036802dda5dae85f24ac1d022b775fb57a2c6b1492576401ba9ddcf"
-        },
-        {
           "path": "assets/templates/world-pass-plan.md",
           "sha256": "580f668d2d837cbce2c684a17d95f06de7221a88428c0ac904af1d2f2793d61e"
+        },
+        {
+          "path": "references/public-mcp-playbook.md",
+          "sha256": "4d44be675da0255f0de357f641fb1be492b3c0fdc5e360679464a317a256982a"
         },
         {
           "path": "references/settlement-weather-lighting.md",
@@ -260,6 +300,14 @@
         {
           "path": "references/streaming-and-dressing.md",
           "sha256": "7038568b4ae5d809964ac91be4ce1f106c8d0c7d880b51ac9491e9f9860e8c89"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "ce553b1df7c122c5b1986ccc04e85ae85eac4f2d6c626ca0466cc25d13ddad60"
+        },
+        {
+          "path": "snippets/world-pass-probe.md",
+          "sha256": "542352e56be0d354144ddaa9efc05aa295aa66650ea4f11f3aaf7286966495ea"
         }
       ]
     },
@@ -270,16 +318,16 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "dd62fec4dee7a9ae31c0fb5d73996b38afb3b55f1cf8ce81f7a27b6106dd7088"
-        },
-        {
           "path": "references/behavior-tree-state-tree-eqs.md",
           "sha256": "d1b37c0a5733ed2a11ab9dc46aacff07f62dd30774406b430c715189127e5631"
         },
         {
           "path": "references/controller-perception-navigation.md",
           "sha256": "81f9f5fe5f7287635a12dc987eb87945b5ca489b914b09701a476e750eefde24"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "dd62fec4dee7a9ae31c0fb5d73996b38afb3b55f1cf8ce81f7a27b6106dd7088"
         },
         {
           "path": "snippets/ai-loop.md",
@@ -294,12 +342,12 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "021b539dbc9b6cdab4c32f3d315f5e6fd10579730b0eb81dde06323ae7a2e28c"
-        },
-        {
           "path": "references/damage-weapons-health.md",
           "sha256": "5bbe5b04ea86a43db43415dc0ab24ed47a48d5ee61b8480bdb118867862d8f36"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "021b539dbc9b6cdab4c32f3d315f5e6fd10579730b0eb81dde06323ae7a2e28c"
         },
         {
           "path": "snippets/combat-event-contract.md",
@@ -314,16 +362,16 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "924e3d22b41956430945b4dbfeef8c0398e7814eacc787ab04b58e62f7c5defc"
-        },
-        {
           "path": "assets/templates/ui-contract.md",
           "sha256": "87b1a2807cd5e3f49a99e4a9f63f4945d0760dcec4a274e0c511c2f19ecba451"
         },
         {
           "path": "references/umg-state-projection.md",
           "sha256": "fe6ca652e925a0e2ff0f7f045ca0b15a27fe9f6df47d2da244e42a66760e2deb"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "924e3d22b41956430945b4dbfeef8c0398e7814eacc787ab04b58e62f7c5defc"
         },
         {
           "path": "snippets/hud-lifecycle.md",
@@ -338,12 +386,12 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "5d39804da76648a78b7faebf936fbafd98cc74660ac0f13aac3d3af7fbb91d8c"
-        },
-        {
           "path": "references/animation-blueprint-and-montage.md",
           "sha256": "9ec22561ba9cde49b179d7ad0172264f1d12a85bcf3490aa9cce5db11eff689e"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "5d39804da76648a78b7faebf936fbafd98cc74660ac0f13aac3d3af7fbb91d8c"
         },
         {
           "path": "snippets/animation-state-contract.md",
@@ -358,16 +406,16 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "41524fc351577edaac4adff043c1f9a856a92337cb0a0d9cd85f8e0afa69f6b5"
-        },
-        {
           "path": "assets/templates/visual-brief.md",
           "sha256": "59b8025d020936c696ff04608a569640507e2f22d493be05fe69dce583dcb744"
         },
         {
           "path": "references/materials-lighting-postprocess.md",
           "sha256": "f067291eb599059f114b55b54899517f3dfd96ac6b032fb980795d1bb6c0b3e2"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "41524fc351577edaac4adff043c1f9a856a92337cb0a0d9cd85f8e0afa69f6b5"
         }
       ]
     },
@@ -378,12 +426,12 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "f9dc2b7c730c389681c1ad68859c6f6ef90954541d026a783f799fccdbd7d7d2"
-        },
-        {
           "path": "references/feedback-stack.md",
           "sha256": "c48fd8559d8c2a940df71cee7ff23d6735dc4fd4ac3e64c06cea2e45009be524"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "f9dc2b7c730c389681c1ad68859c6f6ef90954541d026a783f799fccdbd7d7d2"
         },
         {
           "path": "snippets/feedback-event-map.md",
@@ -398,16 +446,16 @@
       "origin": "independent",
       "files": [
         {
-          "path": "SKILL.md",
-          "sha256": "72d12b2b2dc26cba4485c5b1ad415283e7401b7979bb76632c6980e1243cdaf9"
-        },
-        {
           "path": "assets/templates/profile-report.md",
           "sha256": "a76e511f264c0dace2c241bda63ba18eee1ebbbb890f6a805da4282275e9f868"
         },
         {
           "path": "references/profiling-and-budgets.md",
           "sha256": "03b8da5ca84e25f08800b679042a890f9632b7c4126e1a53706f1336a0b1f85d"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "72d12b2b2dc26cba4485c5b1ad415283e7401b7979bb76632c6980e1243cdaf9"
         }
       ]
     },
@@ -417,10 +465,6 @@
       "path": "skills/unreal-playtest-delivery",
       "origin": "independent",
       "files": [
-        {
-          "path": "SKILL.md",
-          "sha256": "7eb533c56b8412b2df4467dafe00e5fe3c9314856e15dd4d557b762f650372fd"
-        },
         {
           "path": "assets/templates/failure-record.md",
           "sha256": "32037408da7ff950ee3afe0abcba6fb0bdcac8cf8a3ab584b93c7ffb399f6ff1"
@@ -440,6 +484,10 @@
         {
           "path": "scripts/Test-DeliveryEvidence.ps1",
           "sha256": "ccb6952a5340738b3109d67a6ad0cd42d019a6796811b74c24aa810edbbce082"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "7eb533c56b8412b2df4467dafe00e5fe3c9314856e15dd4d557b762f650372fd"
         }
       ]
     }

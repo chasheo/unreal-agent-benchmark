@@ -5,7 +5,7 @@ description: Use when defining or repairing Unreal Engine GameMode, GameState, P
 
 # Unreal Gameplay Framework
 
-Assign every rule and mutable value to one authoritative owner before adding behavior. Read `references/framework-ownership.md` and fill `assets/templates/framework-contract.md` for a feature spanning more than one framework class.
+Assign every rule and mutable value to one authoritative owner before adding behavior. Read `references/framework-ownership.md` and `references/public-mcp-playbook.md`, fill `assets/templates/framework-contract.md`, and adapt `snippets/framework-owner-probe.md` for a feature spanning more than one framework class.
 
 1. Inspect project and map defaults, spawn path, possession, framework classes, components, replication intent, and restart flow.
 2. Select owners by lifetime and authority: rules and spawn policy in GameMode, shared observable match state in GameState, per-player persistent match state in PlayerState, input intent in Controller, embodied movement in Pawn or Character, reusable feature state in components, and cross-world services only in an appropriate subsystem.

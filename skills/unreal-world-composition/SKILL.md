@@ -5,7 +5,7 @@ description: Use when an Unreal Engine level needs settlements, roads, districts
 
 # Unreal World Composition
 
-Compose the world around the proven gameplay path. Read `references/settlement-weather-lighting.md` and `references/streaming-and-dressing.md`, then fill `assets/templates/world-pass-plan.md`.
+Compose the world around the proven gameplay path. Read `references/settlement-weather-lighting.md`, `references/streaming-and-dressing.md`, and `references/public-mcp-playbook.md`; then fill `assets/templates/world-pass-plan.md` and adapt `snippets/world-pass-probe.md`.
 
 1. Begin from a playable blockout and explicit terrain constraints. Do not use dressing to hide an unproven route.
 2. Establish world hierarchy: regions, districts, landmarks, travel links, gameplay spaces, background layers, and streaming boundaries.

@@ -5,7 +5,7 @@ description: Use when an Unreal Engine map needs blockout, player-scale metrics,
 
 # Unreal Level Design
 
-Prove space as gameplay before decorating it. Read `references/player-metrics-and-critical-path.md` and `references/collision-navigation-readability.md`, then fill `assets/templates/level-brief.md`.
+Prove space as gameplay before decorating it. Read `references/player-metrics-and-critical-path.md`, `references/collision-navigation-readability.md`, and `references/public-mcp-playbook.md`; then fill `assets/templates/level-brief.md` and adapt `snippets/critical-path-probe.md`.
 
 1. Establish player capsule, movement, jump, camera, interaction, combat, and AI navigation metrics from the actual project.
 2. Block out the required player path with simple geometry. Mark start, goal, decisions, challenge spaces, recovery spaces, and landmarks.

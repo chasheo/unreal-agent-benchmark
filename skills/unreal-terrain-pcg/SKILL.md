@@ -5,7 +5,7 @@ description: Use when an Unreal Engine world needs Landscape terrain, water, fol
 
 # Unreal Terrain and PCG
 
-Build terrain from gameplay constraints outward. Read `references/landscape-water-foliage.md` and `references/pcg-and-procedural-layout.md`, then fill `assets/templates/terrain-plan.md` before generating a large area.
+Build terrain from gameplay constraints outward. Read `references/landscape-water-foliage.md`, `references/pcg-and-procedural-layout.md`, and `references/public-mcp-playbook.md`; then fill `assets/templates/terrain-plan.md` and adapt `snippets/terrain-readback-probe.md` before generating a large area.
 
 1. Record playable bounds, required paths, slopes, flat build zones, water crossings, sight lines, biome intent, and performance budget.
 2. Inspect existing Landscape, layers, materials, water system, foliage types, PCG graphs, data layers, collision, and reusable assets.

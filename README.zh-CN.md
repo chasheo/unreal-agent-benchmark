@@ -40,12 +40,20 @@
 
 ## 对比设计
 
-每个任务都从相同的 Unreal Engine `5.8.0` Third Person Blueprint 干净工程开始。同一任务的提示词字节、初始资产、模型条件、推理等级、时间预算、成本预算、人工编辑规则和评分标准保持一致。
+每个任务都从相同的 Unreal Engine `5.8.0` Third Person Blueprint 干净工程开始。同一任务的提示词字节、初始工程、模型条件、推理等级、时间预算、成本预算、人工编辑规则、共享资产访问能力和评分标准保持一致。
 
 | 配置 | 被测系统 | 公开证据 |
 | --- | --- | --- |
-| `epic-open-ecosystem` | Codex + 通过验收的 UE 5.8 公开 MCP/CLI 生态 + 公开 Unreal Skill 套件 | 完整公开配置、Skill、轨迹和证据 |
+| `epic-open-ecosystem` | Codex + 通过验收的 UE 5.8 公开 MCP/CLI 生态 + 公开 Unreal Skill 套件 + 共享私有资产访问 | 公开工具链与 Skills；脱敏结果证据 |
 | `seele-agent-system` | SEELE Agent + Unreal 专业生产系统 | 仅公开经批准的脱敏证据 |
+
+### 共享资产访问与保密边界
+
+两组配置均获得由 SeeleAI（全灵（深圳）网络有限公司）提供的同等私有资产检索能力。其实现、内部元数据及运行细节属于保密内容，不在本仓库或公开测评中披露。
+
+共享能力可以提供模型、材质、贴图、植被、建筑、道具、角色、动画、音频、VFX 和 UI 素材等源资产，但不能提供已经完成的 Benchmark 关卡、已经实现的玩法循环、任务专用答案包或完整游戏。资产发现、选择、导入、适配、摆放和集成都计入限时运行，也是被测系统能力的一部分。
+
+如需体验 SeeleAI 的 Unreal 游戏生成系统，请访问[官方 Unreal 游戏创建页面](https://www.seeles.ai/features/create/unreal-game)。
 
 第一版每个“任务 × 配置”只运行一次，共六次运行。它是透明的多任务对比，不是具有统计稳定性的排行榜。
 
@@ -80,6 +88,8 @@
 6. 打包后的玩家路径冒烟测试。
 
 失败和未完成的运行也会保留。截图、编辑器中存在资产或打包命令成功，都不能单独证明游戏真正可玩。
+
+公开证据采用严格白名单：最终截图和视频、玩法验收结果、编译/PIE/保存重开/打包结论、脱敏耗时与资产数量统计，以及不含私有实现的失败摘要。原始 Agent 轨迹、完整终端日志、Skill 加载记录、资产服务响应、内部路径、端点、标识符、下载地址、私有源码，以及私有系统的哈希或版本均不得公开。
 
 ## 冻结的 UE 5.8 公开生态
 
@@ -164,10 +174,10 @@ pwsh -NoProfile -File ./scripts/New-BenchmarkRun.ps1 `
   -AgentHarness codex `
   -Model provider/model-id `
   -Reasoning high `
-  -SkillCommit <full-public-suite-commit>
+  -SkillCommit <public-suite-commit>
 ```
 
-每次运行都拥有独立工程、精确的 `prompt.md`、证据目录和固定的 `run-manifest.json`。
+每次运行都拥有独立工程、精确的 `prompt.md`、证据目录和固定的 `run-manifest.json`。公开生态运行还会获得一份固定的工程根 `AGENTS.md`，用于发现复制进工程的 Skill 套件、把实现任务路由到已准入的公开 MCP/CLI 层，并在提交完成证据前要求生成实现过程产物。
 
 把已经通过 UE 5.8 Canary 验收的项目插件安装到新运行工程：
 
@@ -192,7 +202,7 @@ pwsh -NoProfile -File ./scripts/Test-AgentRunConfiguration.ps1 `
   -RunRoot ".local/runs/$runId"
 ```
 
-将生成的提示词原样交给 Agent，不要添加实现提示。完整保留工具轨迹、失败、重试、成本、人工干预、PIE 证据、保存重开证据、打包日志和打包后冒烟测试。
+以生成的工程作为公开 Agent 的工作目录，再将生成的提示词原样交给 Agent，不要添加针对具体任务的实现提示。工程根 `AGENTS.md` 为该配置下的所有任务提供相同的身份、Skill 和工具路由。完整评测记录只保留在受控的本地运行目录；对外只发布上文允许的脱敏白名单证据。
 
 ## 发布评测结果
 
@@ -232,7 +242,7 @@ docs/plans/    Benchmark 设计与实施计划
 
 ## 项目与知识产权边界
 
-这是个人 benchmark 仓库，不是 SEELE AI 官方产品仓库。仓库可以包含原创评测自动化、公开任务、公开 Skills、许可证、数据格式和经过批准的结果证据，但不能包含雇主源代码、公司 Skill 正文、私有 MCP Schema、私有提示词或日志、专有工程、未公开资产、Unreal 模板内容、插件二进制、未授权 Fab 内容或凭据。
+这是个人 benchmark 仓库，不是 SEELE AI 官方产品仓库。仓库可以包含原创评测自动化、公开任务、公开 Skills、许可证、数据格式和经过批准的脱敏结果证据，但不能包含雇主源代码、公司 Skill 名称或正文、私有 MCP Schema、私有提示词或原始日志、专有工程、未公开资产、内部路径或服务细节、私有系统哈希或版本、Unreal 模板内容、插件二进制、未授权 Fab 内容或凭据。
 
 执行 SEELE Agent、发布公司系统结果媒体、使用品牌宣传结论或披露非公开系统细节，都需要另行取得公司批准。
 

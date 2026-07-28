@@ -188,7 +188,8 @@ if ($null -ne $publicSuite) {
 $independentText = $independentTexts -join "`n"
 if (-not [string]::IsNullOrWhiteSpace($independentText)) {
     $forbiddenPublicSkillPatterns = @(
-        'SeeleShooter', 'MCPUnrealProject', 'skills-server', 'C:\\SeeleAI', 'C:/SeeleAI',
+        '(?i)(?:^|["''\s])(?:[A-Z]:[\\/]|\\\\[^\\]+\\[^\\]+)', '(?i)(?:^|[\\/])\.claude[\\/]skills[\\/]',
+        '(?i)(?:^|[\\/])Plugins[\\/][^\\/]+[\\/]Source[\\/]',
         'coastal-village-explorer-v0.1', 'dungeon-escape-v0.1', 'arena-bot-v0.1',
         '(?i)\bthree\s+enemies\b', '(?i)\b3\s+enemies\b', '(?i)\b[xyz]\s*=\s*-?\d+',
         'VibeUE', 'PerformanceService', 'TransactionService', 'EditorAutomationSubsystem'
