@@ -8,6 +8,8 @@ Saved/
 
 # Local benchmark state
 .local/
+__pycache__/
+*.pyc
 .env
 .env.*
 !.env.example

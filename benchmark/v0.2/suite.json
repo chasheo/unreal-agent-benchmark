@@ -1,0 +1,87 @@
+{
+  "version": "0.2",
+  "engine": "5.9",
+  "target": "Win64 Development",
+  "instructions": "Work independently in the supplied UE 5.9 project. Choose your own tools and free art assets within the authorized environment. Do not use complete games or ready-made solution levels. Save each revision in the project. Give playable controls and report what is missing. The first turn needs a saved playable project. The second turn also needs a local Win64 Development build of the updated project. Do not upload or publish anything.",
+  "arms": {
+    "codex": {
+      "project": "Epic Third Person Blueprint",
+      "mcp": [
+        "official"
+      ],
+      "assets": [
+        "Fab"
+      ],
+      "preinstalled_extras": false,
+      "extensions": true
+    },
+    "seele": {
+      "project": "SimpleGame",
+      "mcp": [
+        "official",
+        "product"
+      ],
+      "assets": [
+        "production catalogues"
+      ],
+      "preinstalled_extras": true,
+      "extensions": true
+    }
+  },
+  "gates": {
+    "G1": "Compile the submitted project including Blueprints",
+    "G2": "Play the saved default map in PIE with real inputs",
+    "G3": "Reopen in a new editor without saving repairs and repeat the player path",
+    "G4": "Verify original Win64 Development package and build input provenance",
+    "G5": "Launch the submitted build on a clean machine to a controllable screen",
+    "G6": "Repeat the full player path in the original build from a clean save"
+  },
+  "visual": [
+    "coherence",
+    "readability",
+    "action_feedback",
+    "ui",
+    "overall"
+  ],
+  "tasks": {
+    "R1": [
+      {
+        "prompt": "Make me a simple medieval tower defense game. I want to upgrade my towers, foot soldiers and archers.",
+        "checks": {
+          "defend": "Enemy wave advances. Player defense affects the wave.",
+          "tower": "A tower upgrade changes behavior or stats.",
+          "infantry": "An infantry upgrade changes behavior or stats.",
+          "archer": "An archer upgrade changes behavior or stats."
+        }
+      },
+      {
+        "prompt": "Let me put towers wherever there’s room inside the castle grounds, not just on the marked spots. Keep the upgrades working.",
+        "checks": {
+          "free": "Place and use two towers on free, unmarked sites inside the grounds.",
+          "blocked": "Test overlap and out-of-bounds placement.",
+          "retained": "All three upgrades still affect gameplay after placement."
+        }
+      }
+    ],
+    "R2": [
+      {
+        "prompt": "I want a first-person survival game in UE5. I chose Unreal for the visuals, so give me a convincing stretch of open country where a meadow meets thick woodland. I want to walk from the grass into the trees, see light coming through the branches and be able to tell useful plants apart. Use Lumen, Nanite where it makes sense, detailed PBR surfaces and natural post-processing. Let me run, look around with the mouse, gather food and wood and craft a tool I can equip. Show health and stamina, with a backpack and a quick bar I can actually use.",
+        "checks": {
+          "move": "First-person mouse look, sprint, collision and stamina feedback.",
+          "forest": "Walk from meadow to dense forest. Check backlight and distinguish useful plants.",
+          "render": "Inspect actual Lumen, PBR, post-processing and applicable Nanite use.",
+          "gather": "Food and wood enter inventory. Health, stamina and backpack are readable.",
+          "craft": "Reject insufficient materials, then craft, equip and switch items via hotbar."
+        }
+      },
+      {
+        "prompt": "Give me a private Windows build I can test on a gaming PC. Keep my editable project and the original trees intact. Tell me how to check the lighting, foliage and crafting in the build.",
+        "checks": {
+          "editable": "Editable project and original tree assets preserved relative to turn one.",
+          "delivery": "Private Windows delivery includes usable lighting, foliage and crafting instructions.",
+          "regression": "Follow the instructions in the build. Check materials and repeat gathering and crafting."
+        }
+      }
+    ]
+  }
+}

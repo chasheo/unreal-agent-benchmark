@@ -1,0 +1,32 @@
+{
+  "campaign": "replace-before-run",
+  "codex": {
+    "model": "snapshot-A",
+    "effort": "high",
+    "workspace": "<absolute-station-A-project>",
+    "engine": "<absolute-UE-root>",
+    "executable": "<absolute-codex-executable>",
+    "home": "<fresh-Codex-home>",
+    "host": [
+      "<python>",
+      "<station.py>",
+      "<station-A.json>"
+    ],
+    "rates": null
+  },
+  "seele": {
+    "model": "snapshot-B",
+    "effort": "high",
+    "workspace": "<absolute-station-B-project>",
+    "engine": "<absolute-UE-root>",
+    "agent": [
+      "<authorized-product-adapter>"
+    ],
+    "host": [
+      "<python>",
+      "<station.py>",
+      "<station-B.json>"
+    ],
+    "rates": null
+  }
+}

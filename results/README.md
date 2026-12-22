@@ -1,13 +1,12 @@
-# Published run results
+# Reviewed UE 5.9 results
 
-Store each run under `results/<task-id>/<configuration-id>/<run-id>/result.json` and keep all referenced evidence inside the same run directory. Validate before publication:
+Store a reviewed pair at `results/v0.2/<campaign>/<task>/<pair>/pair.json`. Each pair includes the initial request and follow-up for both systems. Retain all attempts, including failures. Keep raw logs, game files, private identifiers and unlicensed media outside Git.
+
+Publish a review note with the registered sample size, model revisions, starting conditions, evidence access, interventions and reproduction scope. Disclose the time spent per turn and in total, measured bills, estimates and missing data. A longer run remains eligible for review.
 
 ```powershell
-pwsh -NoProfile -File ./scripts/Test-RunResult.ps1 -Path ./results/<task-id>/<configuration-id>/<run-id>/result.json
+python scripts/v02/bench.py validate
+python scripts/v02/bench.py summary $firstPair $secondPair
 ```
 
-Retain failed and invalid outcomes, but publish only allowlisted, sanitised evidence: final screenshots or videos, gameplay acceptance results, compile/PIE/save-reopen/package conclusions, aggregate timing and asset-count statistics, and failure summaries with no private implementation details.
-
-Both configurations receive identical access to a private asset retrieval capability provided by SeeleAI. Its implementation, internal metadata, and operational details are confidential and excluded from this repository. Never publish raw Agent traces, complete terminal logs, Skill-loading records, asset-service responses, internal paths, endpoints, identifiers, download URLs, source code, hashes, or version identifiers belonging to a private company system.
-
-Publish only licensed media. Company branding, product links, claims, screenshots, videos, and result details require explicit company approval.
+The validator rejects simulated pairs. The [protocol](../benchmark/v0.2/README.md) describes the independent evidence each check requires. Only publish media and product comparisons cleared for release.

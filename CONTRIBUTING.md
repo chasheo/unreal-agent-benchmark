@@ -1,17 +1,11 @@
 # Contributing
 
-The project is in private bootstrap. Contributions will open after the public baseline, evaluator contract, and licenses are finalized.
+Keep contributions reproducible and independently reviewable. Identify the source and license of third-party material. Keep private product implementations, raw logs, credentials, Unreal Engine binaries and marketplace assets outside this repository.
 
-Any future contribution must:
-
-- be original work or identify a compatible source and license;
-- avoid proprietary prompts, Skills, schemas, source code, logs, and assets;
-- avoid redistributing Unreal Engine or marketplace content without permission;
-- keep benchmark behavior reproducible and versioned;
-- include validation evidence for changes to tasks, scoring, runners, or evaluators.
-
-Run the repository check before proposing a change:
+Changes to task inputs, runners, reporting or judging need behavioral tests and a description of their effect on comparability. Run the repository checks from the root with Python 3.12+ and PowerShell 7.
 
 ```powershell
 pwsh -NoProfile -File ./scripts/validate_repository.ps1
 ```
+
+See the [protocol](benchmark/v0.2/README.md) and [publication notice](NOTICE.md).

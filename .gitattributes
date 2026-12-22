@@ -1,2 +1,2 @@
-# Runtime Skill files are verified byte-for-byte on Windows and CI.
-skills/** text eol=lf
+benchmark/v0.2/** text eol=lf
+scripts/v02/** text eol=lf
